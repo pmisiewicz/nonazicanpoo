@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>No Nazi Can Poo</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧻</text></svg>" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Widok sklepu zza lady"></canvas>
+    <div id="hud" hidden>
+      <div class="chip" id="day"></div>
+      <div class="chip" id="stars"></div>
+      <div class="chip" id="money"></div>
+    </div>
+    <button id="mute" type="button"></button>
+    <div id="bubble" hidden aria-live="polite">
+      <div id="who"></div>
+      <div id="text"></div>
+      <div id="patience"><i></i></div>
+    </div>
+    <div id="choices"></div>
+    <div id="overlay" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
