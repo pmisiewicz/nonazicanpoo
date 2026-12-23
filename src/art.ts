@@ -1,3 +1,4 @@
+import { T } from './i18n';
 import { Px, blit, pick, textCanvas, type Color } from './pixels';
 
 // ---------- towary (24x24) ----------
@@ -229,7 +230,7 @@ export function doorTex(kind: 'wc' | 'entry'): HTMLCanvasElement {
     p.ell(14, 18, 8, 3, '#ffffff').ell(32, 30, 9, 3, '#ffffff');
     p.rect(4, 74, 40, 17, '#9be27a').rect(38, 52, 3, 12, '#ffd25e');
     p.rect(8, 38, 32, 14, '#fff6c9');
-    const t = textCanvas('OTWARTE', { size: 8, color: '#d8487a', outline: null });
+    const t = textCanvas(T.signs.open, { size: 8, color: '#d8487a', outline: null });
     blit(p, t, Math.round((48 - t.width) / 2), 37);
   }
   return p.toCanvas();

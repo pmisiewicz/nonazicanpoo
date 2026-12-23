@@ -1,5 +1,6 @@
 import { drawFx } from './art';
 import { sfx } from './audio';
+import { T } from './i18n';
 import { textCanvas, wrapText, type TextOpts } from './pixels';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -154,7 +155,7 @@ export class UI {
   // ---------- HUD ----------
   hud(day: number, stars: number, money: number): void {
     $('hud').hidden = false;
-    $('day').replaceChildren(this.label(`Dzień ${day}/7`));
+    $('day').replaceChildren(this.label(T.dayOf(day)));
     $('stars').replaceChildren(
       ...[0, 1, 2].map((i) => {
         const c = this.img(drawFx('star'));
@@ -162,16 +163,16 @@ export class UI {
         return c;
       }),
     );
-    $('money').replaceChildren(this.label(this.compact ? `${money} zł` : `Utarg: ${money} zł`));
+    $('money').replaceChildren(this.label(this.compact ? T.money(money) : T.takings(T.money(money))));
   }
   mute(m: boolean): void {
-    const text = this.compact ? '♪' : m ? 'Dźwięk: nie' : 'Dźwięk: tak';
+    const text = this.compact ? '♪' : m ? T.soundOff : T.soundOn;
     $('mute').replaceChildren(this.label(text, { size: this.compact ? 13 : 10, color: m ? '#cbb3c4' : INK }));
-    $('mute').setAttribute('aria-label', m ? 'Włącz dźwięk' : 'Wycisz dźwięk');
+    $('mute').setAttribute('aria-label', m ? T.unmute : T.mute);
   }
 
   // ---------- plansze ----------
-  card(parts: HTMLElement[], button: string, cls = ''): Promise<void> {
+  card(parts: HTMLElement[], button: string, cls = '', extra?: HTMLElement): Promise<void> {
     const o = $('overlay');
     this.hideBubble();
     return new Promise((r) => {
@@ -184,6 +185,7 @@ export class UI {
           o.replaceChildren();
           r();
         }),
+        ...(extra ? [extra] : []),
       );
       o.className = cls;
       o.replaceChildren(c);

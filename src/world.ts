@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as art from './art';
 import { drawCharacter, H, W, type Look, type Pose } from './characters';
+import { T } from './i18n';
 import { rand, textCanvas, type Color } from './pixels';
 
 const RENDER_H = 270;
@@ -184,6 +185,8 @@ export class World {
   private pitch = -0.12;
   /** Punkt, na który reżyser chce skierować kamerę. */
   focus: { x: number; y: number; z: number } | null = null;
+  /** Postać, za którą kamera wodzi wzrokiem. */
+  follow: Actor | null = null;
   private shakeAmt = 0;
   private doorRattle = 0;
 
@@ -232,6 +235,9 @@ export class World {
     this.camera.updateProjectionMatrix();
   }
 
+  /** W wąskim kadrze drzwi do WC są poza ekranem. */
+  get narrow(): boolean { return this.camera.aspect < 1.2; }
+
   private plane(cv: HTMLCanvasElement, w: number, h: number, pos: [number, number, number], ry = 0, rx = 0, tint = 0xffffff, rep?: [number, number]): THREE.Mesh {
     const m = flat(cv, tint, true);
     m.map!.minFilter = THREE.LinearFilter; // napisy czytelne z daleka
@@ -265,8 +271,8 @@ export class World {
 
     // wejście
     this.plane(art.doorTex('entry'), 1.15, 2.3, [0.2, 1.15, BACK_Z + 0.03]);
-    this.plane(art.posterTex('DONUT\n-5%', '#fff6c9', '#d8487a', art.drawItem('ciastko')), 1.7, 1.6, [-2.2, 2.0, BACK_Z + 0.03]);
-    this.plane(art.posterTex('RYBKI', '#c9f0ff', '#4a76c9', art.drawItem('ryba')), 1.6, 1.6, [2.6, 2.0, BACK_Z + 0.03]);
+    this.plane(art.posterTex(T.signs.donut, '#fff6c9', '#d8487a', art.drawItem('ciastko')), 1.7, 1.6, [-2.2, 2.0, BACK_Z + 0.03]);
+    this.plane(art.posterTex(T.signs.fish, '#c9f0ff', '#4a76c9', art.drawItem('ryba')), 1.6, 1.6, [2.6, 2.0, BACK_Z + 0.03]);
 
     // regały
     const side = art.shelfTex(220, 7);
@@ -279,13 +285,13 @@ export class World {
       box.position.set(x, 0.875, -7.9);
       this.scene.add(box);
     };
-    mk(-2.3, 'JEDZ', side);
-    mk(2.5, 'SOKI', side2);
+    mk(-2.3, T.signs.eat, side);
+    mk(2.5, T.signs.drink, side2);
     // regał przyścienny po lewej
     const wallShelf = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.85, 4.6), flat(art.shelfTex(240, 42), 0xf0e6fa));
     wallShelf.position.set(-ROOM_W + 0.2, 0.925, -3.6);
     this.scene.add(wallShelf);
-    this.plane(art.posterTex('KLIENT\nNASZ PAN', '#e6d9ff', '#7a4fc0', fxCanvas('heart')), 1.1, 1.1, [-ROOM_W + 0.03, 2.5, -3.6], Math.PI / 2);
+    this.plane(art.posterTex(T.signs.motto, '#e6d9ff', '#7a4fc0', fxCanvas('heart')), 1.1, 1.1, [-ROOM_W + 0.03, 2.5, -3.6], Math.PI / 2);
 
     // toaleta
     const [, wz] = SPOT.wc;
@@ -302,8 +308,8 @@ export class World {
     door.rotation.y = -Math.PI / 2;
     this.wcDoor.add(door);
     this.scene.add(this.wcDoor);
-    this.plane(art.posterTex('TYLKO SIKU!', '#fff6c9', '#d8487a'), 1.25, 0.42, [ROOM_W - 0.03, 2.62, wz], -Math.PI / 2);
-    this.plane(art.posterTex('ZAKAZ\nDWÓJKI', '#ffd0d8', '#c02a4a', fxCanvas('poo')), 0.9, 1.0, [ROOM_W - 0.03, 1.7, wz + 1.35], -Math.PI / 2);
+    this.plane(art.posterTex(T.signs.onlyPee, '#fff6c9', '#d8487a'), 1.25, 0.42, [ROOM_W - 0.03, 2.62, wz], -Math.PI / 2);
+    this.plane(art.posterTex(T.signs.noPoo, '#ffd0d8', '#c02a4a', fxCanvas('poo')), 0.9, 1.0, [ROOM_W - 0.03, 1.7, wz + 1.35], -Math.PI / 2);
 
     // lada
     const pink = new THREE.MeshBasicMaterial({ color: '#ffcfde' });
@@ -406,7 +412,7 @@ export class World {
     for (const p of this.puddles) this.scene.remove(p);
     this.puddles = [];
     this.clearItems();
-    this.focus = null;
+    this.focus = this.follow = null;
     this.wcMesh.visible = true;
     this.doorOpen = this.doorTarget = this.doorRattle = 0;
   }
@@ -446,12 +452,13 @@ export class World {
 
     let ty = -this.look.x * 0.55;
     let tp = -0.12 - this.look.y * 0.12;
-    if (this.focus) {
-      const d = new THREE.Vector3(this.focus.x, this.focus.y, this.focus.z).sub(this.camera.position);
+    const target = this.follow ? { x: this.follow.x, y: 1.15, z: this.follow.z } : this.focus;
+    if (target) {
+      const d = new THREE.Vector3(target.x, target.y, target.z).sub(this.camera.position);
       ty = Math.atan2(-d.x, -d.z);
       tp = Math.atan2(d.y, Math.hypot(d.x, d.z));
     }
-    const k = Math.min(1, dt * (this.focus ? 4 : 7));
+    const k = Math.min(1, dt * (this.follow ? 6 : target ? 4 : 7));
     this.yaw += (ty - this.yaw) * k;
     this.pitch += (tp - this.pitch) * k;
     this.shakeAmt = Math.max(0, this.shakeAmt - dt * 0.16);

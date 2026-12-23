@@ -1,7 +1,11 @@
 import { initAudio, toggleMute } from './audio';
 import { Game } from './game';
+import { T, lang } from './i18n';
 import { UI } from './ui';
 import { World } from './world';
+
+document.documentElement.lang = lang;
+document.getElementById('view')!.setAttribute('aria-label', T.viewLabel);
 
 const world = new World(document.getElementById('view') as HTMLCanvasElement);
 const ui = new UI();

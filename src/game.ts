@@ -2,6 +2,7 @@ import * as art from './art';
 import { sfx } from './audio';
 import { drawCharacter, innocentLook, naziLook, type Look, type Role } from './characters';
 import * as D from './data';
+import { T, lang, switchLang } from './i18n';
 import { pick, rand, shuffle } from './pixels';
 import type { UI } from './ui';
 import { SPOT, type Actor, type World } from './world';
@@ -60,12 +61,12 @@ export class Game {
     sfx.fart();
     a.twitch(0.7);
     this.world.fart(a);
-    this.world.popup(pick(['PRRRT!', 'pfffft…', 'BRAAP!', 'prrt?']), { ...this.head(a), y: a.height * 0.45 }, '#c5ec8a', 12);
+    this.world.popup(pick(T.farts), { ...this.head(a), y: a.height * 0.45 }, '#c5ec8a', 12);
   }
   private gurgle(a: Actor): void {
     sfx.gurgle();
     a.twitch(1.1);
-    this.world.popup(pick(['BURRRK', 'blub blub', 'GRRRUUU']), { ...this.head(a), y: a.height * 0.5 }, '#ffb85c', 12);
+    this.world.popup(pick(T.gurgles), { ...this.head(a), y: a.height * 0.5 }, '#ffb85c', 12);
   }
 
   // ---------- pętla kampanii ----------
@@ -111,13 +112,14 @@ export class Game {
         this.ui.row(this.ui.img(art.drawItem('papier')), big('NO NAZI', '#ff8fb8'), this.ui.img(art.drawItem('przepychacz'))),
         big('CAN POO', '#ffd25e'),
         this.ui.label(
-          'Sprzedawaj towary. Wpuszczaj klientów do toalety, ale TYLKO na siku.\nAncymonowi zawsze chce się dwójkę i zawsze kłamie. Odmawiaj uprzejmie!\nWypatruj wąsika i monokla, słuchaj brzucha. Wąs bywa zasłonięty albo sztuczny!\nMilczenie to zgoda: nie każ klientom czekać.',
+          T.help,
           { size: 11, align: 'center', maxW: this.ui.maxText(230) },
         ),
-        this.ui.label(matchMedia('(pointer: coarse)').matches ? 'Stukaj w przyciski.\nPrzeciągnij palcem, żeby się rozejrzeć.' : 'Mysz albo klawisze 1, 2, 3', { size: 10, color: '#a0708f', align: 'center' }),
+        this.ui.label(matchMedia('(pointer: coarse)').matches ? T.controlsTouch : T.controlsMouse, { size: 10, color: '#a0708f', align: 'center' }),
       ],
-      'Otwórz sklep',
+      T.start,
       'title',
+      this.ui.button(lang === 'pl' ? 'English' : 'Polski', switchLang, 'ask'),
     );
   }
 
@@ -129,12 +131,12 @@ export class Game {
     const role = this.cfg.disguise;
     await this.ui.card(
       [
-        this.ui.label(this.cfg.title, { size: 16, color: '#d8487a' }),
+        this.ui.label(T.DAYS[this.day].title, { size: 16, color: '#d8487a' }),
         this.portrait(role === 'uniform' ? naziLook('uniform', 5) : innocentLook(role, false), 'idle', 0.75),
-        this.ui.label(this.cfg.memo, { size: 11, align: 'center', maxW: this.ui.maxText(250) }),
-        this.ui.label('~ Kierownik', { size: 10, color: '#a0708f' }),
+        this.ui.label(T.DAYS[this.day].memo, { size: 11, align: 'center', maxW: this.ui.maxText(250) }),
+        this.ui.label(T.boss, { size: 10, color: '#a0708f' }),
       ],
-      'Do roboty!',
+      T.toWork,
     );
   }
 
@@ -142,15 +144,15 @@ export class Game {
     sfx.fanfare();
     await this.ui.card(
       [
-        this.ui.label('Koniec zmiany!', { size: 16, color: '#2f8f82' }),
+        this.ui.label(T.shiftOver, { size: 16, color: '#2f8f82' }),
         this.ui.row(...[0, 1, 2].map((i) => {
           const c = this.ui.img(art.drawFx('star'), 2);
           if (i >= this.stars) c.style.filter = 'grayscale(1) opacity(.3)';
           return c;
         })),
-        this.ui.label(`Utarg: ${this.money} zł\nPowstrzymane dwójki: ${this.caught}`, { size: 11, align: 'center' }),
+        this.ui.label(T.summary(T.money(this.money), this.caught), { size: 11, align: 'center' }),
       ],
-      this.day + 1 < D.DAYS.length ? 'Następny dzień' : 'Zamknij sklep',
+      this.day + 1 < D.DAYS.length ? T.nextDay : T.closeShop,
     );
   }
 
@@ -159,16 +161,16 @@ export class Game {
     await this.ui.card(
       why === 'poo'
         ? [
-            this.ui.label('PRZEGRANA!', { size: 20, color: '#d8487a' }),
+            this.ui.label(T.lost, { size: 20, color: '#d8487a' }),
             this.ui.img(art.drawFx('poo'), 3),
-            this.ui.label('Nazi zrobił dwójkę.\nHistoria tego nie wybaczy. Toaleta też nie.', { size: 11, align: 'center' }),
+            this.ui.label(T.lostText, { size: 11, align: 'center' }),
           ]
         : [
-            this.ui.label('ZWOLNIENIE!', { size: 20, color: '#d8487a' }),
+            this.ui.label(T.fired, { size: 20, color: '#d8487a' }),
             this.portrait(innocentLook('kierownik', false), 'idle', 0.75),
-            this.ui.label('Zero gwiazdek. Klienci uciekli do dyskontu,\na podłoga się lepi.', { size: 11, align: 'center' }),
+            this.ui.label(T.firedText, { size: 11, align: 'center' }),
           ],
-      'Powtórz dzień',
+      T.retry,
     );
   }
 
@@ -177,14 +179,14 @@ export class Game {
     sfx.fanfare();
     await this.ui.card(
       [
-        this.ui.label('ZWYCIĘSTWO!', { size: 22, color: '#ffd25e', outline: '#4a2545' }),
+        this.ui.label(T.won, { size: 22, color: '#ffd25e', outline: '#4a2545' }),
         this.portrait(naziLook('uniform', 5), 'butt'),
         this.ui.label(
-          `Przez siedem dni żaden nazi nie zrobił dwójki.\nPowstrzymane dwójki: ${this.caught}. Utarg: ${this.money} zł.\nPodobno do dziś szuka toalety.`,
+          T.wonText(T.money(this.money), this.caught),
           { size: 11, align: 'center' },
         ),
       ],
-      'Jeszcze raz',
+      T.again,
     );
   }
 
@@ -259,22 +261,22 @@ export class Game {
   private say(a: Actor, line: string, nazi = false): Promise<void> {
     // pod przebraniem zawsze słychać trochę basu
     const base = D.PITCH[a.look.role];
-    return this.ui.say(D.NAMES[a.look.role], line, nazi ? 150 + (base - 150) * 0.45 : base);
+    return this.ui.say(T.NAMES[a.look.role], line, nazi ? 150 + (base - 150) * 0.45 : base);
   }
   private async refuse(): Promise<void> {
-    await this.ui.say('Ty', pick(D.REFUSALS), 260, true);
+    await this.ui.say(T.you, pick(T.REFUSALS), 260, true);
     await this.wait(0.55);
   }
   private loseStar(a: Actor): DayResult {
     this.stars--;
     sfx.bad();
-    this.world.popup('-1 gwiazdka', { x: a.x, y: a.height + 0.1, z: a.z + 0.2 }, '#ff7f8f');
+    this.world.popup(T.minusStar, { x: a.x, y: a.height + 0.1, z: a.z + 0.2 }, '#ff7f8f');
     this.ui.hud(this.day + 1, this.stars, this.money);
     return this.stars <= 0 ? 'fired' : 'ok';
   }
   private earn(n: number, a: Actor): void {
     this.money += n;
-    this.world.popup(`+${n} zł`, { x: a.x + 0.3, y: a.height * 0.8, z: a.z + 0.3 }, '#ffd25e');
+    this.world.popup(`+${T.money(n)}`, { x: a.x + 0.3, y: a.height * 0.8, z: a.z + 0.3 }, '#ffd25e');
     this.world.emit('coin', { x: -0.9, y: 1.3, z: -1.4 }, 6, 1, 0.13);
     this.ui.hud(this.day + 1, this.stars, this.money);
   }
@@ -285,7 +287,7 @@ export class Game {
     await this.say(a, line, nazi);
     const total = items.reduce((s, i) => s + i.price, 0);
     const c = await this.ui.choose(
-      [{ label: `Sprzedaj (${total} zł)`, tone: 'yes' }, { label: 'Odmów sprzedaży', tone: 'no' }],
+      [{ label: T.sell(T.money(total)), tone: 'yes' }, { label: T.refuseSale, tone: 'no' }],
       this.cfg.patience,
     );
     if (c === 0) {
@@ -299,7 +301,7 @@ export class Game {
     this.world.clearItems();
     a.sad = true;
     const res = this.loseStar(a);
-    await this.say(a, pick(D.SHOP_REFUSED), nazi);
+    await this.say(a, pick(T.SHOP_REFUSED), nazi);
     await this.wait(0.7);
     return { sold: false, res };
   }
@@ -322,30 +324,39 @@ export class Game {
 
     if (kind === 'shop') {
       const mix = Math.random() < 0.2 ? [...art.GROCERIES, art.TOILETRIES[0]] : art.GROCERIES;
-      const { sold, res } = await this.sale(a, this.basket(mix, 2, 4), this.lines(D.SHOP_LINES, role), false);
+      const { sold, res } = await this.sale(a, this.basket(mix, 2, 4), this.lines(T.SHOP_LINES, role), false);
       if (res !== 'ok') return res;
       if (sold) {
-        await this.say(a, pick(D.SHOP_THANKS));
+        await this.say(a, pick(T.SHOP_THANKS));
         await this.wait(0.35);
       }
       void this.leave(a);
       return 'ok';
     }
 
-    await this.say(a, this.lines(D.PEE_LINES, role));
+    await this.say(a, this.lines(T.PEE_LINES, role));
     if (rumble) {
       this.gurgle(a);
       await this.wait(0.9);
-      await this.say(a, 'O, burczy. Bez obiadu dziś jestem.');
+      await this.say(a, T.hungry);
     }
-    const c = await this.askLoop(a, () => this.lines(D.PEE_SURE, role), false);
+    const c = await this.askLoop(a, () => this.lines(T.PEE_SURE, role), false);
     if (c === 'let') {
       a.jump();
-      void this.say(a, pick(D.PEE_THANKS));
-      const v = this.visit(a);
+      void this.say(a, pick(T.PEE_THANKS));
+      const show = this.world.narrow;
+      if (show) this.world.follow = a;
+      let inside = () => {};
+      const entered = new Promise<void>((r) => (inside = r));
+      const v = this.visit(a, inside);
       this.visits.add(v);
       void v.then(() => this.visits.delete(v));
-      await this.wait(1.1);
+      if (show) {
+        // kamera odprowadza klienta aż do zamknięcia drzwi i wraca do lady
+        await entered;
+        this.world.follow = null;
+        await this.wait(0.3);
+      } else await this.wait(1.1);
       if (this.current === a) this.current = null;
       this.ui.hideBubble();
       return 'ok';
@@ -354,11 +365,11 @@ export class Game {
     if (c === 'refuse') await this.refuse();
     a.sad = true;
     const res = this.loseStar(a);
-    if (role === 'dziecko') await this.say(a, 'Mamo! Pan nie puszcza!');
+    if (role === 'dziecko') await this.say(a, T.childRefused);
     else {
       sfx.piddle();
       this.world.popup('PSSSS…', { x: a.x, y: 0.9, z: a.z + 0.2 }, '#ffe873');
-      await this.say(a, pick(D.PEE_ACCIDENT));
+      await this.say(a, pick(T.PEE_ACCIDENT));
       let last = a.z;
       a.onStep = () => {
         sfx.step();
@@ -376,15 +387,16 @@ export class Game {
   }
 
   /** Uczciwa wizyta w toalecie, toczy się w tle. */
-  private async visit(a: Actor): Promise<void> {
+  private async visit(a: Actor, inside: () => void): Promise<void> {
     await a.walk([[2.6, -3.7], SPOT.wc], 4);
     this.world.setDoor(true);
     sfx.door();
     await this.wait(0.3);
     a.mesh.visible = false;
     this.world.setDoor(false);
-    await this.wait(0.25);
+    await this.wait(0.35);
     sfx.door();
+    inside();
     await this.wait(1);
     sfx.piddle();
     await this.wait(1.3);
@@ -407,9 +419,9 @@ export class Game {
     for (;;) {
       const c = await this.ui.choose(
         [
-          { label: 'Wpuść', tone: 'yes' },
-          { label: 'Odmów uprzejmie', tone: 'no' },
-          ...(asks > 0 ? [{ label: D.ASK_SURE, tone: 'ask' as const }] : []),
+          { label: T.letIn, tone: 'yes' },
+          { label: T.refuse, tone: 'no' },
+          ...(asks > 0 ? [{ label: T.ASK_SURE, tone: 'ask' as const }] : []),
         ],
         this.cfg.patience,
       );
@@ -417,7 +429,7 @@ export class Game {
       if (c === 1) return 'refuse';
       if (c === -1) return 'timeout';
       asks--;
-      await this.ui.say('Ty', D.ASK_SURE, 260, true);
+      await this.ui.say(T.you, T.ASK_SURE, 260, true);
       await this.wait(0.3);
       if (nazi) {
         this.gurgle(a);
@@ -429,7 +441,7 @@ export class Game {
 
   // ---------- ancymon ----------
   private async serveNazi(kind: D.Kind, role: Role): Promise<DayResult> {
-    const lines = D.NAZI[role]!;
+    const lines = T.NAZI[role]!;
     const a = await this.enter(naziLook(role, this.cfg.tells));
     const honest = kind === 'naziBuy';
     if (!honest) {
@@ -440,11 +452,11 @@ export class Game {
     await this.toCounter(a, 3.1);
 
     if (kind !== 'naziAsk') {
-      const { sold, res } = await this.sale(a, this.basket(art.TOILETRIES, 1, 3), pick(honest ? D.NAZI_BUY : D.NAZI_TRICK_BUY), true);
+      const { sold, res } = await this.sale(a, this.basket(art.TOILETRIES, 1, 3), pick(honest ? T.NAZI_BUY : T.NAZI_TRICK_BUY), true);
       if (res !== 'ok') return res;
       if (honest || !sold) {
         if (sold) {
-          await this.say(a, pick(D.NAZI_BUY_THANKS), true);
+          await this.say(a, pick(T.NAZI_BUY_THANKS), true);
           await this.wait(0.5);
         }
         void this.leave(a);
@@ -454,7 +466,7 @@ export class Game {
 
     const haggles = shuffle(lines.haggle).slice(0, Math.random() < 0.5 ? 1 : 2);
     const sures = shuffle(lines.sure);
-    let line = kind === 'naziTrick' ? pick(D.NAZI_TRICK_ASK) : pick(lines.ask);
+    let line = kind === 'naziTrick' ? pick(T.NAZI_TRICK_ASK) : pick(lines.ask);
     let n = 0;
     for (;;) {
       await this.say(a, line, true);
@@ -468,9 +480,9 @@ export class Game {
     }
     this.caught++;
     sfx.good();
-    this.world.popup('DWÓJKA POWSTRZYMANA!', { x: 0, y: 2.05, z: a.z + 0.3 }, '#b8f2a6', 14);
+    this.world.popup(T.stopped, { x: 0, y: 2.05, z: a.z + 0.3 }, '#b8f2a6', 14);
     this.earn(20, a);
-    await this.say(a, pick(D.NAZI_LEAVE), true);
+    await this.say(a, pick(T.NAZI_LEAVE), true);
     await this.wait(0.6);
     void this.leave(a, 2.4);
     return 'ok';
@@ -480,7 +492,7 @@ export class Game {
   private async disaster(a: Actor): Promise<DayResult> {
     const wc = { x: SPOT.wc[0], y: 1.15, z: SPOT.wc[1] };
     a.jump();
-    await this.say(a, pick(D.NAZI_WIN), true);
+    await this.say(a, pick(T.NAZI_WIN), true);
     await this.wait(0.4);
     this.world.focus = wc;
     this.current = null;
