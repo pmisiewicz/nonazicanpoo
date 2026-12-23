@@ -17,6 +17,7 @@ export interface Texts {
   takings: (money: string) => string;
   soundOn: string; soundOff: string; mute: string; unmute: string; viewLabel: string;
   you: string; help: string; controlsMouse: string; controlsTouch: string; start: string;
+  rights: string; contact: string;
   boss: string; toWork: string;
   shiftOver: string; summary: (money: string, stopped: number) => string; nextDay: string; closeShop: string;
   lost: string; lostText: string; fired: string; firedText: string; retry: string;

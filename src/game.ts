@@ -100,6 +100,21 @@ export class Game {
     );
   }
 
+  private titleFooter(): HTMLElement {
+    const mail = document.createElement('a');
+    mail.href = 'mailto:roxton@poczta.fm?subject=No%20Nazi%20Can%20Poo';
+    mail.setAttribute('aria-label', T.contact);
+    mail.append(this.ui.label(T.contact, { size: 9, color: '#d8487a' }));
+    const box = document.createElement('div');
+    box.className = 'foot';
+    box.append(
+      this.ui.button(lang === 'pl' ? 'English' : 'Polski', switchLang, 'ask'),
+      this.ui.label(T.rights, { size: 9, color: '#a0708f' }),
+      mail,
+    );
+    return box;
+  }
+
   private async title(): Promise<void> {
     const a = this.world.spawn(naziLook('uniform', 5));
     a.mesh.position.set(0, 0, SPOT.counter[1]);
@@ -113,13 +128,13 @@ export class Game {
         big('CAN POO', '#ffd25e'),
         this.ui.label(
           T.help,
-          { size: 11, align: 'center', maxW: this.ui.maxText(230) },
+          { size: 11, align: 'center', maxW: this.ui.maxText(innerHeight < 500 ? 420 : 230) },
         ),
         this.ui.label(matchMedia('(pointer: coarse)').matches ? T.controlsTouch : T.controlsMouse, { size: 10, color: '#a0708f', align: 'center' }),
       ],
       T.start,
       'title',
-      this.ui.button(lang === 'pl' ? 'English' : 'Polski', switchLang, 'ask'),
+      this.titleFooter(),
     );
   }
 
