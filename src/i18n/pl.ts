@@ -23,7 +23,7 @@ export const pl: Texts = {
   help: 'Sprzedawaj towary. Wpuszczaj klientów do toalety, ale TYLKO na siku.\nAncymonowi zawsze chce się dwójkę i zawsze kłamie. Odmawiaj uprzejmie!\nWypatruj wąsika i monokla, słuchaj brzucha. Wąs bywa zasłonięty albo sztuczny!\nMilczenie to zgoda: nie każ klientom czekać.',
   controlsMouse: 'Mysz albo klawisze 1, 2, 3',
   controlsTouch: 'Stukaj w przyciski.\nPrzeciągnij palcem, żeby się rozejrzeć.',
-  start: 'Otwórz sklep',
+  start: 'Zacznij grę',
   rights: '© 2026 roxton @ Szwagier. Wszelkie prawa zastrzeżone.',
   contact: 'Kontakt: roxton@poczta.fm',
   boss: '~ Kierownik',
