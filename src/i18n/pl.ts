@@ -1,14 +1,15 @@
 import type { Texts } from './types';
 
 export const pl: Texts = {
+  // bez zdradzania, w co ancymon się przebierze
   DAYS: [
-    { title: 'Dzień 1: Mundur', memo: 'Witamy w pracy! Sprzedawaj towary, a klientów puszczaj do toalety TYLKO na siku. Kręci się tu taki jeden w mundurze. On zawsze kłamie. Nazi nie może zrobić dwójki!' },
-    { title: 'Dzień 2: Babcia', memo: 'Podobno ancymon zwinął komuś chustkę i laskę. Prawdziwe babcie wpuszczaj, bo to zacne kobiety. I zwykle nie mają wąsika.' },
-    { title: 'Dzień 3: Hydraulik', memo: 'Nie zamawiałem hydraulika. A jeśli zamawiałem, to on też czasem musi siku. Słuchaj brzuchów!' },
-    { title: 'Dzień 4: Sanepid', memo: 'Kontrola! Prawdziwy inspektor jest spokojny i pachnie mydłem. Fałszywy trzyma się za tyłek.' },
-    { title: 'Dzień 5: Dama', memo: 'Elegancka dama chce tylko przypudrować nosek. Zwróć uwagę, KTÓRY to nosek i co przy tym burczy.' },
-    { title: 'Dzień 6: Dziecko', memo: 'Dzieci są super. Dzieci z monoklem i basem są podejrzane.' },
-    { title: 'Dzień 7: Kierownik', memo: 'Dziś zajrzę osobiście. Wpuść mnie na siku bez gadania! Ale jakby przyszło nas dwóch… to ten prawdziwy nie puszcza bąków. Zwykle.' },
+    { title: 'Dzień 1: Pierwsza zmiana', memo: 'Witamy w pracy! Sprzedawaj towary, a do toalety puszczaj TYLKO na siku. Kręci się tu jeden ancymon, który zawsze kłamie. Bądź uważny: patrz na ubiór i zachowanie. Nazi nie może zrobić dwójki!' },
+    { title: 'Dzień 2: Miej oko', memo: 'Ancymon nie da za wygraną i będzie kombinował. Nie wierz w pierwsze wrażenie. Sprawdzaj szczegóły ubioru i to, co klient robi z rękami.' },
+    { title: 'Dzień 3: Nadstaw ucha', memo: 'Oczy to nie wszystko. Słuchaj brzuchów, głosu i dziwnych słówek. Uczciwy klient najwyżej przebiera nogami.' },
+    { title: 'Dzień 4: Diabeł tkwi w szczegółach', memo: 'Przyjrzyj się twarzy, kołnierzykowi i butom. Jeden dziwny szczegół to jeszcze nie dowód. Dwa to już ancymon.' },
+    { title: 'Dzień 5: Zimna krew', memo: 'Robi się trudniej, wpadki są coraz drobniejsze. Jak nie masz pewności, dopytaj i patrz, czy klient się nie poci.' },
+    { title: 'Dzień 6: Nikomu nie ufaj', memo: 'Wąs może być doklejony, a ręka przy twarzy może coś zasłaniać. Poczekaj, aż brzuch zaburczy, i patrz uważnie.' },
+    { title: 'Dzień 7: Ostatnia prosta', memo: 'Ancymon jest zdesperowany i zdolny do wszystkiego. Patrz na ubiór, obserwuj zachowanie i nie daj się nikomu zagadać. Absolutnie NIKOMU.' },
   ],
   money: (n) => `${n} zł`,
   dayOf: (n) => `Dzień ${n}/7`,

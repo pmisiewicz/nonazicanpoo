@@ -128,11 +128,9 @@ export class Game {
     this.stars = 3;
     this.money = this.bank;
     this.ui.hud(this.day + 1, this.stars, this.money);
-    const role = this.cfg.disguise;
     await this.ui.card(
       [
-        this.ui.label(T.DAYS[this.day].title, { size: 16, color: '#d8487a' }),
-        this.portrait(role === 'uniform' ? naziLook('uniform', 5) : innocentLook(role, false), 'idle', 0.75),
+        this.ui.label(T.DAYS[this.day].title, { size: 16, color: '#d8487a', align: 'center', maxW: this.ui.maxText(230) }),
         this.ui.label(T.DAYS[this.day].memo, { size: 11, align: 'center', maxW: this.ui.maxText(250) }),
         this.ui.label(T.boss, { size: 10, color: '#a0708f' }),
       ],

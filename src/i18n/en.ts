@@ -2,14 +2,15 @@ import type { Texts } from './types';
 
 // Nie tłumaczenie słowo w słowo, tylko żarty, które działają po angielsku.
 export const en: Texts = {
+  // bez zdradzania, w co ancymon się przebierze
   DAYS: [
-    { title: 'Day 1: The Uniform', memo: 'Welcome aboard! Sell groceries, and let customers use the loo for a WEE ONLY. There is a chap in uniform lurking about. He always lies. No Nazi can poo!' },
-    { title: 'Day 2: The Granny', memo: 'Someone has pinched a headscarf and a walking stick. Let the real grannies in, they are lovely. They also tend not to have that moustache.' },
-    { title: 'Day 3: The Plumber', memo: 'I did not call a plumber. And if I did, even plumbers need a wee. Trust no pipe. Listen to the bellies!' },
-    { title: 'Day 4: The Health Inspector', memo: 'Inspection! A real inspector is calm and smells of soap. A fake one is clutching his own bottom.' },
-    { title: 'Day 5: The Lady', memo: 'An elegant lady wishes to powder her nose. Do check WHICH nose, and what is rumbling underneath it.' },
-    { title: 'Day 6: The Child', memo: 'Children are wonderful. Children with a monocle and a baritone are suspicious.' },
-    { title: 'Day 7: The Manager', memo: 'I am popping in personally today. Let me wee, no questions asked! But if two of me turn up, the real one does not fart. Usually.' },
+    { title: 'Day 1: First Shift', memo: 'Welcome aboard! Sell groceries, and let customers use the loo for a WEE ONLY. One scoundrel lurks about, and he always lies. Stay alert: watch the clothes and the behaviour. No Nazi can poo!' },
+    { title: 'Day 2: Eyes Peeled', memo: 'The scoundrel will not give up, and he is getting creative. Never trust a first impression. Check the details of the outfit, and where those hands are.' },
+    { title: 'Day 3: Ears Open', memo: 'Eyes are not everything. Listen to the bellies, the voice and any odd little words. An honest customer only does the wee-wee dance.' },
+    { title: 'Day 4: The Devil Wears Details', memo: 'Study the face, the collar and the boots. One odd detail proves nothing. Two odd details prove a number two.' },
+    { title: 'Day 5: Keep Your Cool', memo: 'It gets harder, the slip-ups are getting smaller. If in doubt, ask again and watch for sweat.' },
+    { title: 'Day 6: Trust No One', memo: 'A moustache can be glued on, and a hand near the face may be hiding something. Wait for the belly to rumble, then look closely.' },
+    { title: 'Day 7: The Final Stretch', memo: 'The scoundrel is desperate and capable of anything. Watch the clothes, watch the behaviour, and let nobody sweet-talk you. Absolutely NOBODY.' },
   ],
   money: (n) => `$${n}`,
   dayOf: (n) => `Day ${n}/7`,
