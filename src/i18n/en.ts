@@ -24,7 +24,7 @@ export const en: Texts = {
   help: 'Sell groceries. Let customers use the loo, but ONLY for a wee.\nOne scoundrel always needs a number two, and always lies about it. Refuse politely!\nLook for the moustache and monocle, listen to the belly. The moustache may be covered up or fake!\nSilence means yes: do not keep people waiting.',
   controlsMouse: 'Mouse or keys 1, 2, 3',
   controlsTouch: 'Tap the buttons.\nDrag to look around.',
-  start: 'Open the shop',
+  start: 'Start the game',
   rights: '© 2026 roxton @ Szwagier. All rights reserved.',
   contact: 'Contact: roxton@poczta.fm',
   boss: '~ The Manager',
