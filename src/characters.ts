@@ -412,9 +412,14 @@ function drawFace(px: Px, l: Look, p: Pose, cy: number, f: number, has: (t: Tell
       px.rect(31 + f, cy - 1, 2, 1, '#ff7f5a');
     }
   if (has('monokl')) {
-    const x = 38 + f;
-    px.rect(x - 3, cy - 5, 6, 1, GOLD).rect(x - 3, cy + 4, 6, 1, GOLD).rect(x - 4, cy - 4, 1, 8, GOLD).rect(x + 3, cy - 4, 1, 8, GOLD);
-    for (let i = 0; i < 8; i++) px.set(x + 4 + (i % 2), cy + 4 + i, GOLD);
+    // gruba oprawka z ciemnym konturem, inaczej ginie na jasnej skórze
+    const x = 39 + f;
+    const y = cy - 1;
+    for (let i = 0; i < 12; i++) px.rect(x + 5 + (i % 4 < 2 ? 0 : 1), y + 4 + i, 2, 1, i % 2 ? OUTLINE : GOLD);
+    px.ell(x, y, 6.6, 6.6, OUTLINE).ell(x, y, 5.6, 5.6, '#ffb91f').ell(x, y, 3.8, 3.8, '#c4f1ff');
+    if (p.blink || p.mouth === 'grit') px.rect(x - 2, y + 1, 5, 1, ink);
+    else px.rect(x - 2, y - 2, 4, 5, ink).rect(x - 1, y - 1, 2, 2, '#ffffff');
+    px.rect(x + 2, y - 3, 1, 2, '#ffffff').rect(x - 4, y - 4, 2, 1, '#fff3b8');
   }
   if (p.sweat) {
     for (const [x, y] of [[20, -4], [44, -2], [23, 9], [42, 11]]) px.rect(x, cy + y, 2, 3, '#7fd8ff').set(x, cy + y, '#ffffff');
