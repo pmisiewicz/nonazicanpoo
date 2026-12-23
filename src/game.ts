@@ -107,7 +107,7 @@ export class Game {
     mail.append(this.ui.label(T.contact, { size: 9, color: '#d8487a' }));
     const legal = document.createElement('div');
     legal.className = 'legal';
-    legal.append(this.ui.label(T.rights, { size: 9, color: '#a0708f' }), mail);
+    legal.append(this.ui.label(T.rights, { size: 9, color: '#a0708f', align: 'center', maxW: this.ui.maxText(innerHeight < 500 ? 420 : 230) }), mail);
     const box = document.createElement('div');
     box.className = 'foot';
     box.append(this.ui.button(lang === 'pl' ? 'English' : 'Polski', switchLang, 'ask'), legal);
