@@ -105,13 +105,12 @@ export class Game {
     mail.href = 'mailto:roxton@poczta.fm?subject=No%20Nazi%20Can%20Poo';
     mail.setAttribute('aria-label', T.contact);
     mail.append(this.ui.label(T.contact, { size: 9, color: '#d8487a' }));
+    const legal = document.createElement('div');
+    legal.className = 'legal';
+    legal.append(this.ui.label(T.rights, { size: 9, color: '#a0708f' }), mail);
     const box = document.createElement('div');
     box.className = 'foot';
-    box.append(
-      this.ui.button(lang === 'pl' ? 'English' : 'Polski', switchLang, 'ask'),
-      this.ui.label(T.rights, { size: 9, color: '#a0708f' }),
-      mail,
-    );
+    box.append(this.ui.button(lang === 'pl' ? 'English' : 'Polski', switchLang, 'ask'), legal);
     return box;
   }
 
@@ -122,10 +121,15 @@ export class Game {
     // plansza stoi z lewej, więc ancymon ma być po prawej
     if (innerWidth / innerHeight > 1.3) this.world.focus = { x: -1.15, y: 1.4, z: SPOT.counter[1] };
     const big = (t: string, color: string) => this.ui.label(t, { size: 24, color, outline: '#4a2545', pad: 5 });
+    const logo = document.createElement('div');
+    logo.className = 'logo';
+    logo.append(
+      this.ui.row(this.ui.img(art.drawItem('papier')), big('NO NAZI', '#ff8fb8'), this.ui.img(art.drawItem('przepychacz'))),
+      big('CAN POO', '#ffd25e'),
+    );
     await this.ui.card(
       [
-        this.ui.row(this.ui.img(art.drawItem('papier')), big('NO NAZI', '#ff8fb8'), this.ui.img(art.drawItem('przepychacz'))),
-        big('CAN POO', '#ffd25e'),
+        logo,
         this.ui.label(
           T.help,
           { size: 11, align: 'center', maxW: this.ui.maxText(innerHeight < 500 ? 420 : 230) },

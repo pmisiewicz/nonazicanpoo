@@ -54,7 +54,7 @@ canvas { image-rendering: pixelated; display: block; }
 #overlay.title { background: rgb(110 50 100 / 0.18); }
 @media (min-aspect-ratio: 13/10) { #overlay.title { justify-items: start; } }
 .card { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--s)); padding: calc(7 * var(--s)) calc(9 * var(--s)); animation: pop 0.25s steps(5); }
-.foot { display: flex; flex-direction: column; align-items: center; gap: calc(3 * var(--s)); }
+.foot, .legal, .logo { display: flex; flex-direction: column; align-items: center; gap: calc(3 * var(--s)); }
 .foot a { padding: calc(2 * var(--s)); border-bottom: var(--s) solid #d8487a; }
 .row { display: flex; align-items: flex-end; gap: calc(5 * var(--s)); }
 @keyframes pop { from { transform: scale(0.8); } }
@@ -70,9 +70,13 @@ canvas { image-rendering: pixelated; display: block; }
   #choices .btn { flex: 1 1 100%; }
 }
 
-/* telefon w poziomie: niska karta, stopka w jednej linii */
+/* telefon w poziomie: niska karta, nota i kontakt w jednej linii, język osobno */
 @media (max-height: 499px) {
   .card { gap: calc(2 * var(--s)); padding: calc(4 * var(--s)) calc(8 * var(--s)); }
-  .foot { flex-flow: row wrap; justify-content: center; }
-  .foot .btn { flex-basis: auto; }
+  .foot { gap: calc(2 * var(--s)); }
+  .legal { flex-direction: row; }
+  /* tytuł w jednym wierszu, przepychacz na końcu */
+  .logo { flex-direction: row; }
+  .logo .row { display: contents; }
+  .logo .row > :last-child { order: 1; }
 }
