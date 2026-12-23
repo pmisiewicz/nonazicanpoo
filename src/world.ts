@@ -196,7 +196,26 @@ export class World {
     this.camera.rotation.order = 'YXZ';
     this.wcMesh = this.buildRoom();
     addEventListener('resize', () => this.resize());
+    // dotyk: przeciągnięcie obraca głowę, puszczenie wraca do klienta
+    let drag: { id: number; x: number; y: number } | null = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    const release = (e: PointerEvent) => {
+      if (drag?.id !== e.pointerId) return;
+      drag = null;
+      this.look = { x: 0, y: 0 };
+    };
+    addEventListener('pointerup', release);
+    addEventListener('pointercancel', release);
     addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') {
+        if (drag?.id !== e.pointerId) return;
+        const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+        this.look.x = clamp(((drag.x - e.clientX) / innerWidth) * 3.2, 1.7);
+        this.look.y = clamp(((drag.y - e.clientY) / innerHeight) * 2, 1);
+        return;
+      }
       this.look.x = (e.clientX / innerWidth) * 2 - 1;
       this.look.y = (e.clientY / innerHeight) * 2 - 1;
     });
@@ -205,7 +224,8 @@ export class World {
 
   resize(): void {
     const a = innerWidth / Math.max(1, innerHeight);
-    this.renderer.setSize(Math.round(RENDER_H * a), RENDER_H, false);
+    const rh = a < 1 ? 420 : RENDER_H;
+    this.renderer.setSize(Math.round(rh * a), rh, false);
     this.camera.aspect = a;
     // w pionie poszerzamy kąt, żeby klient się mieścił
     this.camera.fov = a < 1 ? 78 : 65;
@@ -307,10 +327,11 @@ export class World {
   // ---------- towary na ladzie ----------
   showItems(ids: string[]): void {
     this.clearItems();
+    const gap = this.camera.aspect < 1 ? 0.24 : 0.31;
     ids.forEach((id, i) => {
       const m = new THREE.Mesh(quad, flat(art.drawItem(id), 0xffffff, true));
       m.scale.setScalar(0.29);
-      m.position.set((i - (ids.length - 1) / 2) * 0.31, 1.05, -1.5 + (i % 2) * 0.1);
+      m.position.set((i - (ids.length - 1) / 2) * gap, 1.05, -1.5 + (i % 2) * 0.1);
       m.userData.born = i * 0.08;
       this.scene.add(m);
       this.items.push(m);

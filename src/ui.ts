@@ -39,7 +39,11 @@ export class UI {
   }
 
   private resize(): void {
-    this.scale = Math.max(1, Math.min(3, Math.floor(Math.min(innerWidth / 370, innerHeight / 270))));
+    const w = innerWidth;
+    const h = innerHeight;
+    // telefony mają gęste ekrany, więc tam wolno skalować co pół piksela
+    const s = w < h ? Math.floor((w / 245) * 2) / 2 : h < 500 ? Math.floor((h / 250) * 2) / 2 : Math.floor(Math.min(w / 370, h / 270));
+    this.scale = Math.max(1, Math.min(3, s));
     document.documentElement.style.setProperty('--s', `${this.scale}px`);
   }
   /** Kopia obrazka jako element interfejsu. */
@@ -62,6 +66,10 @@ export class UI {
     c.setAttribute('role', 'img');
     c.setAttribute('aria-label', text);
     return c;
+  }
+  /** Wąski ekran: skrócone napisy na górnym pasku. */
+  private get compact(): boolean {
+    return innerWidth / this.scale < 330;
   }
   maxText(cap = 300): number {
     return Math.min(cap, innerWidth / this.scale - 34);
@@ -115,7 +123,9 @@ export class UI {
             // krótka blokada, żeby nie wpuścić nikogo przypadkowym dwuklikiem
             if (this.pending && this.pending.armed <= 0) this.settle(i);
           }, o.tone);
-          b.prepend(this.label(String(i + 1), { size: 11, color: '#b0708f' }));
+          const key = this.label(String(i + 1), { size: 11, color: '#b0708f' });
+          key.classList.add('key');
+          b.prepend(key);
           return b;
         }),
       );
@@ -152,10 +162,11 @@ export class UI {
         return c;
       }),
     );
-    $('money').replaceChildren(this.label(`Utarg: ${money} zł`));
+    $('money').replaceChildren(this.label(this.compact ? `${money} zł` : `Utarg: ${money} zł`));
   }
   mute(m: boolean): void {
-    $('mute').replaceChildren(this.label(m ? 'Dźwięk: nie' : 'Dźwięk: tak', { size: 10 }));
+    const text = this.compact ? '♪' : m ? 'Dźwięk: nie' : 'Dźwięk: tak';
+    $('mute').replaceChildren(this.label(text, { size: this.compact ? 13 : 10, color: m ? '#cbb3c4' : INK }));
     $('mute').setAttribute('aria-label', m ? 'Włącz dźwięk' : 'Wycisz dźwięk');
   }
 

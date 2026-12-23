@@ -18,7 +18,7 @@ addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() === 'm' && !e.repeat) mute();
 });
 // przeglądarka pozwala na dźwięk dopiero po geście użytkownika
-addEventListener('pointerdown', initAudio);
+for (const ev of ['pointerdown', 'touchend', 'click']) addEventListener(ev, initAudio);
 addEventListener('keydown', initAudio);
 
 let time = 0;

@@ -114,7 +114,7 @@ export class Game {
           'Sprzedawaj towary. Wpuszczaj klientów do toalety, ale TYLKO na siku.\nAncymonowi zawsze chce się dwójkę i zawsze kłamie. Odmawiaj uprzejmie!\nWypatruj wąsika i monokla, słuchaj brzucha. Wąs bywa zasłonięty albo sztuczny!\nMilczenie to zgoda: nie każ klientom czekać.',
           { size: 11, align: 'center', maxW: this.ui.maxText(230) },
         ),
-        this.ui.label('Mysz albo klawisze 1, 2, 3', { size: 10, color: '#a0708f' }),
+        this.ui.label(matchMedia('(pointer: coarse)').matches ? 'Stukaj w przyciski.\nPrzeciągnij palcem, żeby się rozejrzeć.' : 'Mysz albo klawisze 1, 2, 3', { size: 10, color: '#a0708f', align: 'center' }),
       ],
       'Otwórz sklep',
       'title',

@@ -1,4 +1,5 @@
-// Wszystkie dźwięki syntezowane w WebAudio, bez plików.
+// Efekty są syntezowane w WebAudio, z pliku leci tylko muzyka.
+import musicUrl from './music/schuhplattler.mp3';
 
 let ctx: AudioContext | null = null;
 let master: GainNode;
@@ -16,13 +17,18 @@ export function initAudio(): void {
   master.gain.value = muted ? 0 : 0.5;
   master.connect(ctx.destination);
   musicGain = ctx.createGain();
-  musicGain.gain.value = 0.1;
+  musicGain.gain.value = 0.3;
   musicGain.connect(master);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  nextNote = ctx.currentTime + 0.1;
-  setInterval(scheduleMusic, 120);
+  void ctx.resume();
+  void startMusic(ctx);
+  // zablokowany telefon albo inna karta = cisza
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) void ctx!.suspend();
+    else void ctx!.resume();
+  });
 }
 
 export function toggleMute(): boolean {
@@ -31,7 +37,7 @@ export function toggleMute(): boolean {
   return muted;
 }
 
-function tone(type: OscillatorType, f0: number, f1: number, dur: number, vol: number, delay = 0, out?: AudioNode): void {
+function tone(type: OscillatorType, f0: number, f1: number, dur: number, vol: number, delay = 0): void {
   if (!ctx) return;
   const t = ctx.currentTime + delay;
   const o = ctx.createOscillator();
@@ -42,7 +48,7 @@ function tone(type: OscillatorType, f0: number, f1: number, dur: number, vol: nu
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(out ?? master);
+  o.connect(g).connect(master);
   o.start(t);
   o.stop(t + dur + 0.02);
 }
@@ -148,28 +154,19 @@ export const sfx = {
   },
 };
 
-// ---------- mała sklepowa polka ----------
+// ---------- muzyka ----------
+// "Draunthaler Schuhplattler", Salzburger Alpinia Bauernkapelle, ok. 1908, domena publiczna (zob. CREDITS.md)
 
-const N = (s: number) => 440 * 2 ** ((s - 69) / 12);
-const CHORDS = [48, 48, 53, 55, 48, 45, 50, 55];
-const LEAD = [
-  72, 0, 76, 79, 76, 0, 72, 0, 74, 76, 74, 72, 67, 0, 0, 0, 69, 0, 72, 77, 76, 0, 74, 0, 71, 74, 79, 77, 74, 0, 0, 0,
-  72, 0, 76, 79, 84, 0, 79, 0, 81, 79, 76, 72, 69, 0, 0, 0, 74, 0, 77, 81, 79, 77, 76, 74, 71, 0, 74, 0, 72, 0, 0, 0,
-];
-let nextNote = 0;
-let idx = 0;
-function scheduleMusic(): void {
-  if (!ctx || ctx.state !== 'running') return;
-  if (nextNote < ctx.currentTime) nextNote = ctx.currentTime + 0.05;
-  const len = 0.145;
-  while (nextNote < ctx.currentTime + 0.3) {
-    const delay = nextNote - ctx.currentTime;
-    const root = CHORDS[Math.floor(idx / 8) % CHORDS.length];
-    if (idx % 4 === 0) tone('triangle', N(root - (idx % 8 ? 5 : 0)), N(root - (idx % 8 ? 5 : 0)), 0.2, 0.9, delay, musicGain);
-    if (idx % 4 === 2) for (const k of [12, 16, 19]) tone('square', N(root + k), N(root + k), 0.07, 0.16, delay, musicGain);
-    const m = LEAD[idx % LEAD.length];
-    if (m) tone('square', N(m), N(m), 0.16, 0.3, delay, musicGain);
-    nextNote += len;
-    idx++;
+async function startMusic(ac: AudioContext): Promise<void> {
+  try {
+    const res = await fetch(musicUrl);
+    const buf = await ac.decodeAudioData(await res.arrayBuffer());
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.connect(musicGain);
+    src.start();
+  } catch (e) {
+    console.warn('Muzyka się nie wczytała, gramy bez niej.', e);
   }
 }
