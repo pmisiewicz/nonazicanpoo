@@ -7,4 +7,4 @@ Sell groceries, let customers have a wee, and never fall for the scoundrel.
 
 © 2026 roxton. Wszelkie prawa zastrzeżone / All rights reserved. Zob. / See [LICENSE](LICENSE).
 
-Kupno, licencja, współpraca / Purchase, licensing, collaboration: roxton@poczta.fm
+Kontakt / Contact: roxton@poczta.fm

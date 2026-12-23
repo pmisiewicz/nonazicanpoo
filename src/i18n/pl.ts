@@ -25,7 +25,7 @@ export const pl: Texts = {
   controlsTouch: 'Stukaj w przyciski.\nPrzeciągnij palcem, żeby się rozejrzeć.',
   start: 'Otwórz sklep',
   rights: '© 2026 roxton. Wszelkie prawa zastrzeżone.',
-  contact: 'Kupno i licencje: roxton@poczta.fm',
+  contact: 'Kontakt: roxton@poczta.fm',
   boss: '~ Kierownik',
   toWork: 'Do roboty!',
   shiftOver: 'Koniec zmiany!',

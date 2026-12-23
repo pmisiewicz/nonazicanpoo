@@ -26,7 +26,7 @@ export const en: Texts = {
   controlsTouch: 'Tap the buttons.\nDrag to look around.',
   start: 'Open the shop',
   rights: '© 2026 roxton. All rights reserved.',
-  contact: 'Buy or license: roxton@poczta.fm',
+  contact: 'Contact: roxton@poczta.fm',
   boss: '~ The Manager',
   toWork: 'To work!',
   shiftOver: 'Shift over!',
