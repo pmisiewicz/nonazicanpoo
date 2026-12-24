@@ -60,6 +60,8 @@ export class Game {
   anger = 0;
   thinking = 0;
   ducking = false;
+  /** Dzień wybrany w adresie: postęp się nie zapisuje. */
+  testing = false;
   /** Przegrane z czołgiem w tej kampanii. */
   tankLosses = 0;
   grumbleT = 0;
@@ -166,6 +168,9 @@ export class Game {
 
   // ---------- pętla kampanii ----------
   async run(): Promise<void> {
+    // ?level=1..7 wchodzi od razu w dany dzień, do testów; nie rusza zapisu gry
+    const level = Number(new URLSearchParams(location.search).get('level'));
+    if (Number.isInteger(level) && level >= 1 && level <= D.DAYS.length) await this.campaign(false, level - 1);
     for (;;) {
       const mode = await this.title();
       if (mode === 'new' && save.load()) {
@@ -177,15 +182,16 @@ export class Game {
     }
   }
 
-  async campaign(resume: boolean): Promise<void> {
+  async campaign(resume: boolean, testDay: number | null = null): Promise<void> {
+    this.testing = testDay !== null;
     const old = resume ? save.load() : null;
     this.endless = null;
-    this.day = old?.day ?? 0;
-    this.bank = old?.bank ?? 0;
+    this.day = old?.day ?? testDay ?? 0;
+    this.bank = old?.bank ?? (testDay ?? 0) * 60;
     this.caught = old?.caught ?? 0;
     this.gadgets = old?.gadgets ?? [];
     this.tankLosses = 0;
-    if (!resume) save.clear();
+    if (!resume && !this.testing) save.clear();
     while (this.day < D.DAYS.length) {
       await this.intro();
       const caughtBefore = this.caught;
@@ -202,8 +208,10 @@ export class Game {
       }
       if (res === 'won') {
         this.bank = this.money;
-        save.clear();
-        save.unlock();
+        if (!this.testing) {
+          save.clear();
+          save.unlock();
+        }
         await this.won();
         return;
       }
@@ -222,6 +230,7 @@ export class Game {
   }
 
   keep(day: number): void {
+    if (this.testing) return;
     save.store({ day, bank: this.bank, caught: this.caught, gadgets: this.gadgets });
   }
 
