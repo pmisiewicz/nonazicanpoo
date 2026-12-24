@@ -4,8 +4,8 @@ export const plStory: Story = {
   // bez zdradzania przebrań; numer dnia tylko zapowiedziany
   DAYS: [
     { title: 'Dzień 1: Pierwsza zmiana', memo: 'Witamy w pracy! Sprzedawaj towary, a do toalety puszczaj TYLKO na siku. Kręci się tu jeden ancymon, który zawsze kłamie. Patrz na ubiór i zachowanie. Nazi nie może zrobić dwójki!' },
-    { title: 'Dzień 2: Lepkie ręce', memo: 'Ginie nam papier. Hurtowo. Miej oko na każdego, komu nagle rośnie brzuch. I nie wierz ciszy: niektórzy tylko wstrzymują.' },
-    { title: 'Dzień 3: Nerwy', memo: 'Ktoś tu źle znosi odmowę. Trzymaj ręce blisko słoików. I zerkaj w głąb sklepu, bo podobno ktoś chodzi bokiem.' },
+    { title: 'Dzień 2: Lepkie ręce', memo: 'Ginie nam papier. Hurtowo. Miej oko na każdego, komu nagle rośnie brzuch. I nie wierz ciszy: niektórzy tylko wstrzymują. Aha, od dziś możesz brać za toaletę 10 zł. Nie każdemu się to spodoba.' },
+    { title: 'Dzień 3: Nerwy', memo: 'Ktoś tu źle znosi odmowę. Trzymaj ręce blisko słoików. I zerkaj w głąb sklepu, bo podobno ktoś chodzi bokiem. Pan Edek, komik, ma TAKI wąs od zawsze. Jest w porządku.' },
     { title: 'Dzień 4: Przesyłka', memo: 'Nie zamawialiśmy żadnej paczki. Powtarzam: ŻADNEJ. Jeśli coś tyka, to nie jest kurczak. I żwawo, bo robi się kolejka, a kolejka ma nerwy.' },
     { title: 'Dzień 5: Świeża ryba', memo: 'Dorsz w promocji. Proszę dopilnować, żeby klienci używali go zgodnie z przeznaczeniem.' },
     { title: 'Dzień 6: Rachunek za prąd', memo: 'Zapłaciłem. Prawie na pewno zapłaciłem. Na wszelki wypadek pod ladą leży latarka.' },
@@ -84,7 +84,7 @@ export const plStory: Story = {
   stoppedCount: (n) => `Odmowy: ${n}`,
   toShop: 'Na zakupy',
   shopTitle: 'Sklep dla sklepu',
-  shopText: (m) => `Masz ${m}. Weź jedną rzecz. Reklamacji nie przyjmujemy, bo sami tu pracujemy.`,
+  shopText: (m) => `Masz ${m}. Weź jedną rzecz albo odkładaj na lepszą. Reklamacji nie przyjmujemy, bo sami tu pracujemy.`,
   skipShop: 'Nic nie biorę',
   GADGETS: {
     gasmeter: ['Bąkometr', 'Miga, gdy ktoś ma gazy. Bywa zawodny jak nos teścia.'],
@@ -190,9 +190,22 @@ export const plStory: Story = {
   tankLostText: 'Papier wszędzie, regały w gruzach, a on szuka klapy. Na szczęście kierownik ma ubezpieczenie od czołgów.',
   tankRetry: 'Jeszcze raz na czołg',
   endAsk: 'Czyli to koniec. Odchodzę. Czołg biorę na hol… Czemu się pan tak patrzy na mój czołg?',
-  endReveal: 'Proszę pana. W tym czołgu jest toaleta. Model „Komfort”. Z podgrzewaną deską.',
-  endPickles: '…Tam trzymałem ogórki. SIEDEM DNI. TRZYMAŁEM TAM. OGÓRKI.',
+  endReveal: 'Proszę pana. Zatkał pan silnik, lufa ma w sobie przepychacz, a wskazówka ciśnienia właśnie odpadła.',
+  endBoom: 'Ciśnienie rośnie? W czołgu? …Biedaczek. Znam to uczucie. ODSUNĄĆ SIĘ!',
   naziEpilogue: 'Szuka do dziś. Widziano go w lesie, na dworcu i w kolejce do latarni morskiej. Wszędzie grzecznie odmówiono. Gertruda ma się dobrze.',
+  EDEK: {
+    name: 'Pan Edek, komik',
+    shop: ['Dzień dobry! Wąs jest mój, nosiłem go PIERWSZY. Mam rachunki od fryzjera.', 'Proszę nie dzwonić po nikogo, to tylko kostium sceniczny. No dobrze, twarz sceniczna.'],
+    pee: ['Można do toalety? Tylko siku. I nie, to NIE JA. To tylko ten sam fryzjer.', 'Wiem, jak wyglądam. Jestem komikiem! Mogę siku? Bez żadnych marszów.', 'Czwarty sklep dziś mnie wyrzuca przez wąs. A ja tylko na siku!'],
+    sure: ['Siku! Mogę pokazać laseczkę, melonik i legitymację klauna!', 'Tylko siku. Mój brzuch milczy jak film, w którym gram.', 'Przysięgam na tort w twarz: siku!'],
+    epilogue: 'Zgolił wąs. Potem go odkleił i przykleił z powrotem, bo publiczność nie poznawała. Na nowym plakacie ma napis: „To ten drugi”.',
+  },
+  feeBtn: (m) => `Wpuść za ${m}`,
+  feeAsk: (m) => `Toaleta płatna, ${m}. Z papierem w cenie.`,
+  FEE_YES: ['Dziesięć? Za ulgę? Biorę!', 'Drogo, ale pęcherz nie pyta o kurs.', 'Proszę, reszty nie trzeba, TYLKO SZYBKO!', 'Poproszę paragon. Na siku. Do rozliczenia.'],
+  FEE_NO: ['DZIESIĘĆ ZŁOTYCH?! Za tyle to ja mam w domu!', 'Rozbój! Wolę własne spodnie!', 'Za darmo to ja mam cały chodnik! Do widzenia!', 'To szantaż pęcherza! Wychodzę! Oj… już wychodzi.'],
+  FEE_NAZI: ['DZIESIĘĆ?! Bierz pan STO! Bierz pan CZOŁG! Bierz pan WĄS!', 'Tylko dziesięć?! Za takie siku… znaczy, za TYLE siku?! Płacę!', 'Zapłacę za dwa! To znaczy… za jedno! Podwójnie!'],
+  QUEUE_ACCIDENT: ['Już… nie muszę.', 'ZA PÓŹNO!', 'Kolejka wygrała!', 'To był kompot!', 'Nie patrzcie!'],
   REGULARS: {
     zenek: {
       name: 'Pan Zenek',

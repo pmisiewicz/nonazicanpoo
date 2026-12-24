@@ -33,7 +33,10 @@ export interface Story {
   BLACKOUT_START: string[]; blackoutHint: string; BLACKOUT_CAUGHT: string[];
   tankRumble: string; tankIntro: string; tankPhase1: string; tankMid: string; tankPlugged: string; TANK_PLEAS: string[];
   tankLost: string; tankLostText: string; tankRetry: string;
-  endAsk: string; endReveal: string; endPickles: string; naziEpilogue: string;
+  endAsk: string; endReveal: string; endBoom: string; naziEpilogue: string;
+  EDEK: { name: string; shop: string[]; pee: string[]; sure: string[]; epilogue: string };
+  feeBtn: (money: string) => string; feeAsk: (money: string) => string; FEE_YES: string[]; FEE_NO: string[]; FEE_NAZI: string[];
+  QUEUE_ACCIDENT: string[];
   REGULARS: Record<RegularId, { name: string; scenes: Scene[]; epilogue: string }>;
   regularIgnored: string;
 }

@@ -51,6 +51,7 @@ body:has(#overlay:not([hidden])) #pause { display: none; }
 .btn.yes { background: #b8f2a6; }
 .btn.no { background: #ffb0c8; }
 .btn.ask { background: #ffe99a; }
+.btn.fee { background: #bfe9ff; }
 .btn:hover, #mute:hover, #pause:hover { filter: brightness(1.07); transform: translateY(calc(-1 * var(--s))); }
 .btn:focus-visible, #mute:focus-visible, #pause:focus-visible { outline: var(--s) solid #fff; outline-offset: calc(2 * var(--s)); }
 .btn:active { transform: translateY(var(--s)); }

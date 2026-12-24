@@ -3,8 +3,8 @@ import type { Story } from './story';
 export const enStory: Story = {
   DAYS: [
     { title: 'Day 1: First Shift', memo: 'Welcome aboard! Sell groceries, and let customers use the loo for a WEE ONLY. One scoundrel lurks about, and he always lies. Watch the clothes and the behaviour. No Nazi can poo!' },
-    { title: 'Day 2: Sticky Fingers', memo: 'Our toilet paper keeps vanishing. Wholesale. Keep an eye on anyone whose belly suddenly grows. And do not trust silence: some people are merely holding it.' },
-    { title: 'Day 3: Temper, Temper', memo: 'Somebody here handles rejection poorly. Stay close to the jars. And glance towards the back, I hear someone is walking sideways.' },
+    { title: 'Day 2: Sticky Fingers', memo: 'Our toilet paper keeps vanishing. Wholesale. Keep an eye on anyone whose belly suddenly grows. And do not trust silence: some people are merely holding it. Oh, and you may now charge $10 for the loo. Not everyone will like it.' },
+    { title: 'Day 3: Temper, Temper', memo: 'Somebody here handles rejection poorly. Stay close to the jars. And glance towards the back, I hear someone is walking sideways. Mr Eddie the comedian has always had THAT moustache. He is fine.' },
     { title: 'Day 4: Special Delivery', memo: 'We have not ordered a parcel. I repeat: NO PARCEL. If something is ticking, it is not a chicken. And look lively, a queue is forming, and queues have feelings.' },
     { title: 'Day 5: Catch of the Day', memo: 'Cod is on offer. Kindly ensure that customers use it as intended.' },
     { title: 'Day 6: The Electricity Bill', memo: 'I paid it. I am almost certain I paid it. There is a torch under the counter, just in case.' },
@@ -83,7 +83,7 @@ export const enStory: Story = {
   stoppedCount: (n) => `Stopped: ${n}`,
   toShop: 'Go shopping',
   shopTitle: 'The Shop Shop',
-  shopText: (m) => `You have ${m}. Pick one thing. No complaints, we work here ourselves.`,
+  shopText: (m) => `You have ${m}. Pick one thing, or save up for a better one. No complaints, we work here ourselves.`,
   skipShop: 'Nothing, thanks',
   GADGETS: {
     gasmeter: ['Fartometer', 'Blinks when someone is gassy. About as reliable as an uncle.'],
@@ -189,9 +189,22 @@ export const enStory: Story = {
   tankLostText: 'Paper everywhere, shelves in ruins, and he is looking for the lid. Luckily the manager has tank insurance.',
   tankRetry: 'Have another go',
   endAsk: 'So zis is ze end. I leave. I vill tow ze tank… Vy do you look at my tank like zat?',
-  endReveal: 'Sir. There is a toilet in that tank. The “Comfort” model. With a heated seat.',
-  endPickles: '…I kept pickles in zere. SEVEN DAYS. I KEPT. PICKLES. IN ZERE.',
+  endReveal: 'Sir. Your engine is clogged, there is a plunger in your barrel, and the pressure gauge has just fallen off.',
+  endBoom: 'Ze pressure is rising? In ze tank? …Poor sing. I know ze feeling. STAND BACK!',
   naziEpilogue: 'Still searching. He has been seen in the woods, at the station and queueing for a lighthouse. Everyone politely refused. Gertrude is doing well.',
+  EDEK: {
+    name: 'Mr Eddie, comedian',
+    shop: ['Hello! The moustache is mine, I wore it FIRST. I have receipts from the barber.', 'Please don’t call anyone, it is just a stage costume. Fine, a stage face.'],
+    pee: ['May I use the loo? Just a wee. And no, it is NOT ME. We just share a barber.', 'I know what I look like. I am a comedian! May I wee? No marching involved.', 'Fourth shop today to throw me out over the moustache. I only need a wee!'],
+    sure: ['A wee! I can show you my cane, my bowler and my clown licence!', 'Just a wee. My belly is as silent as my films.', 'I swear on a custard pie to the face: a wee!'],
+    epilogue: 'He shaved off the moustache, then glued it back on because nobody recognised him. His new poster reads: “The Other One”.',
+  },
+  feeBtn: (m) => `Let in for ${m}`,
+  feeAsk: (m) => `The loo is ${m}. Paper included.`,
+  FEE_YES: ['Ten? For relief? Sold!', 'Steep, but my bladder does not haggle.', 'Here, keep the change, JUST HURRY!', 'May I have a receipt? For a wee. For expenses.'],
+  FEE_NO: ['TEN DOLLARS?! I have one at home for free!', 'Robbery! I would rather use my trousers!', 'The whole pavement is free! Goodbye!', 'This is bladder blackmail! I am leaving! Oh… so is it.'],
+  FEE_NAZI: ['TEN?! Take a HUNDRED! Take ze TANK! Take ze MOUSTACHE!', 'Only ten?! For such a vee… I mean, for so MUCH vee?! I pay!', 'I pay for number two! I mean… for one! Double!'],
+  QUEUE_ACCIDENT: ['No longer… needed.', 'TOO LATE!', 'The queue won!', 'It was juice!', 'Don’t look!'],
   REGULARS: {
     zenek: {
       name: 'Old Stanley',

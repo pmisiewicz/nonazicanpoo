@@ -325,11 +325,10 @@ export function tankTex(plug: boolean, dead: boolean): HTMLCanvasElement {
 }
 
 /** Szczątki po wybuchu. */
-export function wreckTex(kind: 'turret' | 'wheel' | 'toilet' | 'scorch'): HTMLCanvasElement {
+export function wreckTex(kind: 'turret' | 'wheel' | 'scorch'): HTMLCanvasElement {
   const p = new Px(kind === 'scorch' ? 96 : 48, kind === 'scorch' ? 24 : 40);
   if (kind === 'turret') p.rect(4, 12, 40, 18, '#8a8078').rect(4, 12, 40, 3, '#a0968c').rect(12, 5, 20, 7, '#625a58').rect(10, 18, 28, 12, '#625a58').ell(24, 24, 8, 8, '#4b4358').ell(24, 24, 5, 5, '#ff5f5f');
   else if (kind === 'wheel') p.ell(24, 20, 15, 15, '#4b4358').ell(24, 20, 11, 11, '#8a8078').ell(24, 20, 4, 4, '#4b4358');
-  else if (kind === 'toilet') p.rect(14, 2, 20, 14, '#ffffff').rect(28, 5, 3, 2, '#ffd25e').ell(24, 21, 13, 5, '#ffffff').ell(24, 20, 9, 3, '#8fdcff').trap(24, 24, 38, 9, 6, '#f0f4ff').ell(21, 19, 3, 2, '#74c46a').ell(27, 20, 3, 2, '#5fae57');
   else p.ell(48, 12, 46, 10, '#5b4658').ell(48, 12, 32, 7, '#3f2f42').ell(30, 10, 8, 3, '#7a6278');
   return p.toCanvas({ outline: kind !== 'scorch', shade: true });
 }

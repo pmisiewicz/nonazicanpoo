@@ -28,7 +28,7 @@ export interface Look {
   accent: Color;
   bottom: Color;
   skirt: boolean;
-  hat: 'none' | 'officer' | 'scarf' | 'plumber' | 'net' | 'lady' | 'propeller' | 'beanie';
+  hat: 'none' | 'officer' | 'scarf' | 'plumber' | 'net' | 'lady' | 'propeller' | 'beanie' | 'bowler';
   hatColor: Color;
   prop: 'none' | 'cane' | 'wrench' | 'clipboard' | 'purse' | 'lollipop';
   beard: boolean;
@@ -500,6 +500,9 @@ function drawHat(px: Px, l: Look, cy: number, back: boolean): void {
           }
       }
       px.rect(31, cy - 24, 2, 4, '#ffffff').ell(26, cy - 25, 5, 1.6, '#ffd25e').ell(38, cy - 25, 5, 1.6, '#ff7f7f');
+      break;
+    case 'bowler':
+      px.ell(32, cy - 10, 19, 3, c).ell(32, cy - 14, 12, 9, c, -99, cy - 10).rect(20, cy - 13, 24, 2, '#8a8298');
       break;
     case 'beanie':
       px.ell(32, cy - 7, 16, 13, c, -99, cy - 8);

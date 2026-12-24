@@ -8,7 +8,7 @@ const INK = '#4a2545';
 
 export interface Choice {
   label: string;
-  tone: 'yes' | 'no' | 'ask';
+  tone: 'yes' | 'no' | 'ask' | 'fee';
 }
 
 export interface Target {
@@ -66,7 +66,7 @@ export class UI {
         return;
       }
       const n = Number(e.key);
-      if (n >= 1 && n <= 3) document.querySelector<HTMLButtonElement>(`#choices .btn[data-n="${n}"]`)?.click();
+      if (n >= 1 && n <= 4) document.querySelector<HTMLButtonElement>(`#choices .btn[data-n="${n}"]`)?.click();
     });
     $('view').addEventListener('click', () => this.skip());
     const light = (e: PointerEvent) => {

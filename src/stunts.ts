@@ -442,7 +442,7 @@ export class Stunts {
     return 'ok';
   }
 
-  /** Tygrys wylatuje w powietrze; nietknięta zostaje tylko toaleta z ogórkami. */
+  /** Tygrys z zatkaną lufą wylatuje w powietrze. */
   private async explode(tank: ReturnType<Game['world']['prop']>, done: () => void): Promise<void> {
     const { g } = this;
     const { world, ui } = g;
@@ -468,9 +468,8 @@ export class Stunts {
     world.popup(T.kaboom, { x: 0, y: 1.7, z: -4 }, '#ffd25e', 30);
     const scorch = world.prop(art.wreckTex('scorch'), 0.5, 0, 0.12, at.z - 0.25);
     scorch.scale.x = 2.9;
-    world.prop(art.wreckTex('toilet'), 0.8, 0.95, 0.42, at.z);
-    // szczątki i słoiki lecą na wszystkie strony
-    const bits = [art.wreckTex('turret'), art.wreckTex('wheel'), art.wreckTex('wheel'), ...Array.from({ length: 6 }, () => art.drawItem('ogorki'))];
+    // szczątki i papier lecą na wszystkie strony
+    const bits = [art.wreckTex('turret'), art.wreckTex('wheel'), art.wreckTex('wheel'), ...Array.from({ length: 6 }, () => art.drawItem('papier'))];
     await Promise.all(bits.map((cv, i) => {
       const m = world.prop(cv, i === 0 ? 1.1 : i < 3 ? 0.6 : 0.4, 0, 1, at.z);
       const dx = i === 0 ? -0.7 : rand(-2.6, 2.6);
@@ -642,7 +641,7 @@ export class Stunts {
     g.gasT = 1.5;
     for (const plea of T.TANK_PLEAS) {
       await g.say(a, plea, true);
-      const c = await ui.choose([{ label: T.letIn, tone: 'yes' }, { label: T.refuse, tone: 'no' }], 14, true);
+      const c = await ui.choose([{ label: T.letIn, tone: 'yes' }, { label: T.refuse, tone: 'no' }], 10.5, true);
       if (c !== 1) {
         if (!(await g.lockSaves(a, false))) {
           await g.disaster(a);
@@ -661,7 +660,7 @@ export class Stunts {
     await g.wait(0.6);
     await g.boss(T.endReveal);
     await g.wait(0.7);
-    await g.say(a, T.endPickles, true);
+    await g.say(a, T.endBoom, true);
     await g.wait(0.9);
     ui.hideBubble();
     // odsuwa się na bok, żeby nie zasłaniać fajerwerków
