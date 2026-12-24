@@ -70,6 +70,8 @@ export class Game {
   ducking = false;
   /** Dzień wybrany w adresie: postęp się nie zapisuje. */
   testing = false;
+  /** Dzień z fałszywym Edkiem: najwyżej raz na kampanię, szósty albo siódmy; -1 = wcale. */
+  fakeEdek = -1;
   /** Przegrane z czołgiem w tej kampanii. */
   tankLosses = 0;
   grumbleT = 0;
@@ -199,6 +201,7 @@ export class Game {
     this.caught = old?.caught ?? 0;
     this.gadgets = old?.gadgets ?? [];
     this.tankLosses = 0;
+    this.fakeEdek = this.testing ? testDay! : (old?.fakeEdek ?? (Math.random() < 0.75 ? pick([5, 6]) : -1));
     if (!resume && !this.testing) save.clear();
     while (this.day < D.DAYS.length) {
       await this.intro();
@@ -239,7 +242,7 @@ export class Game {
 
   keep(day: number): void {
     if (this.testing) return;
-    save.store({ day, bank: this.bank, caught: this.caught, gadgets: this.gadgets });
+    save.store({ day, bank: this.bank, caught: this.caught, gadgets: this.gadgets, fakeEdek: this.fakeEdek });
   }
 
   async playEndless(): Promise<void> {
@@ -683,7 +686,11 @@ export class Game {
         const double = kind === 'pee' && !doubleShown;
         if (double) doubleShown = true;
         this.upcoming.push(this.guest(kind, double ? this.cfg.disguise : this.honestRole()));
-      } else this.upcoming.push(this.nazi(kind));
+      } else {
+        const g = this.nazi(kind);
+        if (kind === 'naziAsk' && this.day >= 5 && this.day === this.fakeEdek) Object.assign(g, { role: 'pan', edek: true, look: D.fakeEdekLook() });
+        this.upcoming.push(g);
+      }
     }
     while (this.upcoming.length) {
       await this.wait(0.35);
@@ -1130,12 +1137,13 @@ export class Game {
   // ---------- ancymon ----------
   async serveNazi(g: Guest): Promise<DayResult> {
     const { kind, role } = g;
-    const lines = T.NAZI[role]!;
+    const lines = g.edek ? T.FAKE_EDEK : T.NAZI[role]!;
     const honest = kind === 'naziBuy';
     const { haggle } = this.cfg;
     const color = g.look.paint;
     this.squeeze = g.squeeze ?? 0;
     const a = await this.welcome(g);
+    if (g.edek) this.names.set(a, T.EDEK.name);
     if (a.mood === 'poo') {
       this.gassy = a;
       this.gasT = rand(0.3, 1.2);

@@ -73,6 +73,10 @@ export function drawItem(id: string): HTMLCanvasElement {
     case 'przepychacz':
       p.rect(11, 1, 3, 14, '#e8a35c').ell(12, 19, 8, 6, '#ff5f5f', -9, 20).rect(4, 20, 17, 2, '#d84848');
       break;
+    case 'bagietka':
+      p.seg(4, 20, 19, 4, 2.6, '#e8a35c').seg(5, 18, 18, 4, 1, '#f7cf94');
+      for (const [x, y] of [[7, 16], [11, 12], [15, 8]]) p.rect(x, y, 3, 1, '#b8743a');
+      break;
     case 'paczka':
       p.rect(2, 7, 20, 15, '#d9a066').rect(2, 7, 20, 3, '#e8b98a').rect(10, 7, 4, 15, '#ff8fb8').rect(5, 13, 4, 3, '#ffffff').ell(9, 5, 3, 2, '#ff8fb8').ell(15, 5, 3, 2, '#ff8fb8').rect(16, 15, 4, 4, '#5b2d55').rect(17, 16, 1, 2, '#ff5f6d');
       break;

@@ -179,7 +179,12 @@ export const plStory: Story = {
   tankRumble: 'Coś się trzęsie. Jeśli to on, to albo czołg, albo już nie wytrzymał.',
   tankIntro: 'SIEDEM DNI! SIEDEM! Skoro ja nie mogę do toalety, to toaleta będzie moja! PANZER, VOR! …Kto zaparkował tu regał?!',
   tankPhase1: 'Odbijaj rolki papieru!',
-  tankMid: 'Dość papieru! Zostały mi tylko trzy rolki, a te są OSOBISTE! Ładować coś grubszego!',
+  tankWhack: 'Papier odbity? Phi! Tygrys ma pięć klap, a pan jedną BAGIETKĘ! Zgadnij pan, skąd wylezę! …Edek, co ty tu robisz?!',
+  tankPhase2: 'Bij ancymona bagietką! Edka oszczędź!',
+  bonks: ['BONK!', 'ŁUP!', 'CHRUP!', 'AUA!'],
+  EDEK_BONK: ['TO JA, EDEK!', 'WSIADŁEM PRZEZ POMYŁKĘ!', 'NIE TEN WĄS!'],
+  tankRam: 'TYGRYS TARANUJE LADĘ!',
+  tankMid: 'Moja głowa! Pełno w niej okruszków! Dosyć zabawy, ładować coś GRUBSZEGO! Zostały trzy rolki, ale te są OSOBISTE!',
   tankPlugged: 'Halo? Czemu lufa robi „glup”? CZEMU ONA ROBI „GLUP”?!',
   TANK_PLEAS: [
     'Dobrze. Bez przebrania. Bez wąsa. Dobra, z wąsem. Bitte. Jedna dwójka. Mała. Ma na imię Gertruda.',
@@ -193,6 +198,11 @@ export const plStory: Story = {
   endReveal: 'Proszę pana. Zatkał pan silnik, lufa ma w sobie przepychacz, a wskazówka ciśnienia właśnie odpadła.',
   endBoom: 'Ciśnienie rośnie? W czołgu? …Biedaczek. Znam to uczucie. ODSUNĄĆ SIĘ!',
   naziEpilogue: 'Szuka do dziś. Widziano go w lesie, na dworcu i w kolejce do latarni morskiej. Wszędzie grzecznie odmówiono. Gertruda ma się dobrze.',
+  FAKE_EDEK: {
+    ask: ['Dzień dobry, to ja, Edek, komik. Ha. Ha. Ha. Ja? Ja tylko siku.', 'Jestem ten ŚMIESZNY z wąsem. Proszę się śmiać. A potem otworzyć kibel.'],
+    sure: ['Siku! Opowiem dowcip: puk, puk! Kto tam? OTWIERAĆ!', 'Komicy robią tylko siku! Dwójka jest zbyt POWAŻNA!'],
+    haggle: ['Dam panu bilet na mój występ! Dwa bilety! ZNOWU dwa!', 'Mój wąs jest legalny! Mam na niego papiery! Papiery… papier… PAPIER!', 'Niemy film, głośny brzuch! To jest SZTUKA, ty barbarzyńco!'],
+  },
   EDEK: {
     name: 'Pan Edek, komik',
     shop: ['Dzień dobry! Wąs jest mój, nosiłem go PIERWSZY. Mam rachunki od fryzjera.', 'Proszę nie dzwonić po nikogo, to tylko kostium sceniczny. No dobrze, twarz sceniczna.'],

@@ -178,7 +178,12 @@ export const enStory: Story = {
   tankRumble: 'Something is shaking. If it is him, it is either a tank, or he could not hold it.',
   tankIntro: 'SEVEN DAYS! SEVEN! If I cannot go to ze toilet, ze toilet vill be MINE! PANZER, VOR! …Who parked a shelf here?!',
   tankPhase1: 'Bat away the loo rolls!',
-  tankMid: 'Enough paper! I have three rolls left, and zose are PERSONAL! Load somesing chunkier!',
+  tankWhack: 'You batted ze paper? Pah! Ze Tiger has five hatches and you have one BAGUETTE! Guess vere I pop out! …Eddie, vat are you doing in here?!',
+  tankPhase2: 'Bonk him with the baguette! Spare Eddie!',
+  bonks: ['BONK!', 'WHACK!', 'CRUNCH!', 'OW!'],
+  EDEK_BONK: ['IT’S ME, EDDIE!', 'I GOT IN BY MISTAKE!', 'WRONG MOUSTACHE!'],
+  tankRam: 'THE TIGER RAMS THE COUNTER!',
+  tankMid: 'My head! It is full of crumbs! Enough games, load somesing CHUNKIER! Zere are three rolls left, but zose are PERSONAL!',
   tankPlugged: 'Hello? Vy does ze barrel go “glup”? VY DOES IT GO “GLUP”?!',
   TANK_PLEAS: [
     'Fine. No disguise. No moustache. Fine, viz moustache. Bitte. One number two. A small one. Her name is Gertrude.',
@@ -192,6 +197,11 @@ export const enStory: Story = {
   endReveal: 'Sir. Your engine is clogged, there is a plunger in your barrel, and the pressure gauge has just fallen off.',
   endBoom: 'Ze pressure is rising? In ze tank? …Poor sing. I know ze feeling. STAND BACK!',
   naziEpilogue: 'Still searching. He has been seen in the woods, at the station and queueing for a lighthouse. Everyone politely refused. Gertrude is doing well.',
+  FAKE_EDEK: {
+    ask: ['Hello, it is me, Eddie, ze comedian. Ha. Ha. Ha. Me? I only need a vee.', 'I am ze FUNNY one viz ze moustache. Please laugh. Zen open ze loo.'],
+    sure: ['A vee! I tell you a joke: knock, knock! Who is zere? OPEN UP!', 'Comedians only do vees! A number two is too SERIOUS!'],
+    haggle: ['I give you a ticket to my show! Two tickets! AGAIN viz ze two!', 'My moustache is legal! I have papers for it! Papers… paper… PAPER!', 'Silent film, loud belly! Zis is ART, you barbarian!'],
+  },
   EDEK: {
     name: 'Mr Eddie, comedian',
     shop: ['Hello! The moustache is mine, I wore it FIRST. I have receipts from the barber.', 'Please don’t call anyone, it is just a stage costume. Fine, a stage face.'],

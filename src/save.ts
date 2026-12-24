@@ -5,6 +5,8 @@ export interface Save {
   bank: number;
   caught: number;
   gadgets: GadgetId[];
+  /** dzień, w którym ancymon udaje Edka; -1 = wcale */
+  fakeEdek?: number;
 }
 const KEY = 'nncp-save';
 

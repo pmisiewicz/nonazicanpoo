@@ -31,9 +31,10 @@ export interface Story {
   FIGHT_VICTIM: string[]; FIGHT_START: string[]; fightHint: string; slaps: string[]; shoves: string[]; FIGHT_CAUGHT: string[]; FIGHT_THANKS: string[]; FIGHT_LOST: string[];
   tiptoe: string[]; sneakLabel: string; SNEAK_CAUGHT: string[];
   BLACKOUT_START: string[]; blackoutHint: string; BLACKOUT_CAUGHT: string[];
-  tankRumble: string; tankIntro: string; tankPhase1: string; tankMid: string; tankPlugged: string; TANK_PLEAS: string[];
+  tankRumble: string; tankIntro: string; tankPhase1: string; tankWhack: string; tankPhase2: string; bonks: string[]; EDEK_BONK: string[]; tankRam: string; tankMid: string; tankPlugged: string; TANK_PLEAS: string[];
   tankLost: string; tankLostText: string; tankRetry: string;
   endAsk: string; endReveal: string; endBoom: string; naziEpilogue: string;
+  FAKE_EDEK: { ask: string[]; sure: string[]; haggle: string[] };
   EDEK: { name: string; shop: string[]; pee: string[]; sure: string[]; epilogue: string };
   feeBtn: (money: string) => string; feeAsk: (money: string) => string; FEE_YES: string[]; FEE_NO: string[]; FEE_NAZI: string[];
   QUEUE_ACCIDENT: string[];

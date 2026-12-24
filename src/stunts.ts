@@ -1,6 +1,7 @@
 import * as art from './art';
 import { musicRate, sfx } from './audio';
-import { drawCharacter, innocentLook, naziLook, type Role } from './characters';
+import { drawCharacter, innocentLook, naziLook, type Look, type Role } from './characters';
+import { edekLook } from './data';
 import type { DayResult, Game } from './game';
 import { T } from './i18n';
 import { pick, rand, shuffle } from './pixels';
@@ -485,6 +486,103 @@ export class Stunts {
     await g.wait(0.5);
   }
 
+  /** Wal ancymona bagietką w wyskakującą głowę; pudła przybliżają czołg do lady. */
+  private async whack(tank: ReturnType<Game['world']['prop']>, hit: () => void, ease: number): Promise<boolean> {
+    const { g } = this;
+    const { world, ui } = g;
+    const bust = (look: Look, hurt: boolean): HTMLCanvasElement => {
+      const cv = document.createElement('canvas');
+      cv.width = 64;
+      cv.height = 50;
+      cv.getContext('2d')!.drawImage(drawCharacter(look, { view: 'front', step: 0, arms: 'idle', turn: 0, mouth: hurt ? 'grit' : 'smile', blink: false, sweat: hurt }), 0, 0);
+      return cv;
+    };
+    const nazi = naziLook('uniform', 5);
+    const edek = edekLook();
+    const faces = { nazi: [bust(nazi, false), bust(nazi, true)], edek: [bust(edek, false), bust(edek, true)] };
+    // klapy: przesunięcie od środka czołgu i wysokość
+    const holes = [[0, 2.15], [-0.95, 1.62], [0.95, 1.62], [-0.55, 0.95], [0.62, 0.9]];
+    const need = 9;
+    const [far, near] = [-6.3, -3.4];
+    let hits = 0;
+    let popped = 0;
+    let lastHole = -1;
+    let z = far;
+    let running = true;
+    g.ticker((dt) => {
+      if (!running) return false;
+      z += (dt * 0.13) / ease;
+      if (z >= near) {
+        z = far + 0.5;
+        sfx.crash();
+        sfx.engine();
+        world.shake(0.3);
+        world.popup(T.tankRam, { x: 0, y: 1.9, z: -2.6 }, '#ff7f8f', 13);
+        hit();
+      }
+      tank.position.z += (z - tank.position.z) * Math.min(1, dt * 5);
+      return true;
+    });
+    while (hits < need && g.stars > 0) {
+      ui.meter(T.tankPhase2, hits / need);
+      const decoy = popped > 1 && Math.random() < 0.24;
+      popped++;
+      let h = Math.floor(Math.random() * holes.length);
+      if (h === lastHole) h = (h + 1) % holes.length;
+      lastHole = h;
+      const [hx, hy] = holes[h];
+      const [calm, hurt] = decoy ? faces.edek : faces.nazi;
+      const m = world.prop(calm, 0.95, hx, hy, tank.position.z + 0.08);
+      const w = m.scale.x;
+      sfx.catch();
+      let struck = false;
+      let gone = false;
+      const off = ui.target({
+        at: () => (struck ? null : world.project(hx, hy + 0.1, tank.position.z + 0.08)), size: 56, label: '',
+        progress: decoy ? undefined : () => hits / need,
+        onHit: () => {
+          if (struck || gone) return;
+          struck = true;
+          world.setPropTex(m, hurt);
+          world.emit('star', { x: hx, y: hy + 0.2, z: tank.position.z + 0.2 }, 6, 1.6, 0.2);
+          world.shake(0.06);
+          if (decoy) {
+            sfx.bad();
+            z += 0.75;
+            world.popup(g.line(T.EDEK_BONK), { x: hx, y: hy + 0.6, z: tank.position.z + 0.3 }, '#ff9f8a', 13);
+          } else {
+            hits++;
+            sfx.slap();
+            z = Math.max(far, z - 0.35);
+            world.popup(pick(T.bonks), { x: hx, y: hy + 0.6, z: tank.position.z + 0.3 }, '#ffd25e', 15);
+          }
+          // bagietka spada na głowę
+          const b = world.prop(art.drawItem('bagietka'), 0.8, hx + 0.35, hy + 0.5, tank.position.z + 0.25);
+          void g.tween(0.22, (k) => { b.rotation.z = -1 + k * 2.1; b.position.x = hx + 0.35 - k * 0.3; }).then(() => world.dropProp(b));
+        },
+      });
+      const up = Math.max(0.95, 1.3 - popped * 0.025) * ease;
+      await g.tween(up, (k) => {
+        // wysuwa się, chwilę sterczy i chowa
+        const e = Math.min(1, k * 7, (1 - k) * 7);
+        m.scale.set(w * (0.7 + 0.3 * e), 0.95 * Math.max(0.02, e), 1);
+        m.position.set(hx, hy - 0.45 * (1 - e), tank.position.z + 0.08);
+      });
+      gone = true;
+      off();
+      world.dropProp(m);
+      if (!struck && !decoy) z += 0.4;
+      await g.wait(rand(0.12, 0.32));
+    }
+    running = false;
+    ui.meter(null);
+    if (g.stars <= 0) return false;
+    sfx.good();
+    const z0 = tank.position.z;
+    await g.tween(0.7, (k) => { tank.position.z = z0 + (far - z0) * k; });
+    return true;
+  }
+
   // ---------- finał: czołg ----------
   async tank(): Promise<'won' | 'lost'> {
     const { g } = this;
@@ -591,7 +689,16 @@ export class Stunts {
     ui.meter(null);
     if (g.stars <= 0) return 'lost';
 
-    // faza 2: przepychacz w lufę
+    // faza 2: ancymon wyskakuje z klap, a czołg podjeżdża
+    await talk(T.tankWhack);
+    await g.wait(0.5);
+    ui.hideBubble();
+    head.visible = false;
+    if (!(await this.whack(tank, hit, ease))) return 'lost';
+    head.visible = true;
+    await g.wait(0.3);
+
+    // faza 3: przepychacz w lufę
     await talk(T.tankMid);
     await g.wait(0.4);
     ui.hideBubble();
@@ -629,7 +736,7 @@ export class Stunts {
     await g.wait(0.9);
     ui.hideBubble();
 
-    // faza 3: ostatnia prośba, uciekające przyciski
+    // na koniec ostatnia prośba, uciekające przyciski
     const a = world.spawn(look);
     g.current = a;
     a.mood = 'poo';

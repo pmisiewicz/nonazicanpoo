@@ -100,6 +100,11 @@ export function edekLook(): Look {
   };
 }
 
+/** Ancymon udający Edka: zdradza go wielki nos i to, co wystaje spod garnituru. */
+export function fakeEdekLook(): Look {
+  return { ...edekLook(), skin: '#ffd0b8', bigNose: true, tells: ['wasik', Math.random() < 0.5 ? 'kolnierz' : 'oficerki'] };
+}
+
 export const GADGETS = [
   { id: 'gasmeter', price: 260 }, { id: 'mirror', price: 190 }, { id: 'lock', price: 380 },
   { id: 'dog', price: 240 }, { id: 'tea', price: 160 }, { id: 'cactus', price: 320 },
