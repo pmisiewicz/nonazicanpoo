@@ -51,6 +51,8 @@ export interface Pose {
   arms: 'idle' | 'butt' | 'crotch';
   /** wstrzymuje bąka: nadęte, czerwone policzki */
   puffed?: boolean;
+  /** ma dość czekania w kolejce */
+  angry?: boolean;
   turn: -1 | 0 | 1;
   mouth: 'smile' | 'open' | 'grit' | 'sad';
   blink: boolean;
@@ -383,6 +385,7 @@ function drawFace(px: Px, l: Look, p: Pose, cy: number, f: number, has: (t: Tell
     if (l.paint === 'alien') px.rect(26, cy + 6, 2, 1, '#4f9a3a').rect(37, cy + 5, 3, 1, '#4f9a3a');
   }
   if (p.puffed) px.ell(19, cy + 6, 5, 4.4, '#ff6f7d').ell(45, cy + 6, 5, 4.4, '#ff6f7d');
+  if (p.angry) px.ell(22 + f, cy + 5, 4, 3, '#ff5f6d').ell(42 + f, cy + 5, 4, 3, '#ff5f6d');
   // rumieńce
   px.ell(22 + f, cy + 5, 2.6, 1.6, p.sweat ? '#ff7f8f' : '#ff9fa8').ell(42 + f, cy + 5, 2.6, 1.6, p.sweat ? '#ff7f8f' : '#ff9fa8');
   // oczy
@@ -396,7 +399,7 @@ function drawFace(px: Px, l: Look, p: Pose, cy: number, f: number, has: (t: Tell
     }
     if (l.lips) px.rect(x - 3, cy - 4, 6, 1, ink).set(x + s * 3, cy - 5, ink);
     // brwi
-    const tilt = nazi || p.sweat ? 1 : 0;
+    const tilt = nazi || p.sweat || p.angry ? 1 : 0;
     px.rect(x - 2, cy - 6, 4, 1, l.hair);
     if (tilt) px.rect(x - 2 + (s < 0 ? -1 : 3), cy - 5, 2, 1, l.hair);
   }

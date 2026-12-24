@@ -49,6 +49,7 @@ export class Actor {
   mood: Mood = 'calm';
   talking = false;
   sad = false;
+  angry = false;
   onStep?: () => void;
   private path: Pt[] = [];
   private speed = 2;
@@ -133,16 +134,18 @@ export class Actor {
     const wiggle = this.squirm > 0 ? 3 : 1;
     if (walking) p.y = Math.abs(Math.sin(this.stepT * Math.PI)) * 0.04;
     else if (this.mood === 'pee') p.y = Math.abs(Math.sin(this.t * 7)) * 0.05;
+    else if (this.angry) p.y = this.t % 0.7 < 0.14 ? 0.05 : 0; // tupie nogą
     else p.y = 0;
     p.y += Math.sin(this.hop * Math.PI) * 0.2 + this.lift;
 
     const pose: Pose = {
       view: this.dir.z < -0.5 && !this.sneaky ? 'back' : 'front',
+      angry: this.angry,
       puffed: this.mood === 'hold' && !this.talking,
       step: step as 0 | 1 | 2,
       arms: this.mood === 'poo' ? 'butt' : this.mood === 'pee' ? 'crotch' : 'idle',
       turn: this.dir.x > 0.5 ? 1 : this.dir.x < -0.5 ? -1 : 0,
-      mouth: this.sad ? 'sad' : this.squirm > 0 ? 'grit' : this.talking && Math.floor(this.t * 9) % 2 ? 'open' : urgent && Math.floor(this.t * 0.9) % 3 === 0 ? 'sad' : 'smile',
+      mouth: this.sad || (this.angry && !this.talking) ? 'sad' : this.squirm > 0 ? 'grit' : this.talking && Math.floor(this.t * 9) % 2 ? 'open' : urgent && Math.floor(this.t * 0.9) % 3 === 0 ? 'sad' : 'smile',
       blink: this.t % 3.1 < 0.12,
       sweat: this.mood === 'poo' || (this.mood === 'pee' && Math.floor(this.t * 0.5) % 3 === 0),
     };
@@ -444,15 +447,16 @@ export class World {
       this.parts.push({ m, v: new THREE.Vector3(rand(-1, 1), rand(0.4, 1.6), rand(-0.6, 0.8)).multiplyScalar(power), g, life, max: life, grow: 0, spin: rand(-4, 4), owned: false });
     }
   }
-  fart(a: Actor): void {
+  /** power 3 = megabąk */
+  fart(a: Actor, power = 1): void {
     const side = Math.random() < 0.5 ? -1 : 1;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 6 * power; i++) {
       const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: tex(fxCanvas('puff')), transparent: true, alphaTest: 0.1 }));
       m.position.set(a.x + side * 0.3 * a.look.scale, a.height * 0.38 + rand(-0.05, 0.1), a.z - 0.05);
-      m.scale.setScalar(rand(0.14, 0.24));
+      m.scale.setScalar(rand(0.14, 0.24) * power);
       this.scene.add(m);
       const life = rand(0.8, 1.5);
-      this.parts.push({ m, v: new THREE.Vector3(side * rand(0.3, 0.9), rand(0.1, 0.6), rand(-0.1, 0.2)), g: -0.2, life, max: life, grow: 0.35, spin: rand(-1, 1), owned: false });
+      this.parts.push({ m, v: new THREE.Vector3((power > 1 ? (i % 2 ? 1 : -1) : side) * rand(0.3, 0.9) * power, rand(0.1, 0.6) * Math.sqrt(power), rand(-0.1, 0.2)), g: -0.2, life, max: life, grow: 0.35, spin: rand(-1, 1), owned: false });
     }
   }
   /** Napis nad postacią nie może wystawać poza kadr, także na wąskim telefonie. */

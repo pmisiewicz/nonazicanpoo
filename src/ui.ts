@@ -24,6 +24,8 @@ export interface Target {
 
 export class UI {
   private scale = 3;
+  private lastMute: boolean | null = null;
+  private lastHud: [string, number, number, number | null] | null = null;
   private typing: { full: string; n: number; pitch: number; done: () => void } | null = null;
   private pending: { left: number; total: number; resolve: (i: number) => void; armed: number } | null = null;
   paused = false;
@@ -80,6 +82,9 @@ export class UI {
     const s = w < h ? Math.floor((w / 245) * 2) / 2 : h < 500 ? Math.floor((h / 250) * 2) / 2 : Math.floor(Math.min(w / 370, h / 270));
     this.scale = Math.max(1, Math.min(3, s));
     document.documentElement.style.setProperty('--s', `${this.scale}px`);
+    // po obróceniu telefonu zmienia się miejsce na napisy u góry
+    if (this.lastMute !== null) this.mute(this.lastMute);
+    if (this.lastHud && !$('hud').hidden) this.hud(...this.lastHud);
   }
   /** Kopia obrazka jako element interfejsu. */
   img(src: HTMLCanvasElement, k = 1): HTMLCanvasElement {
@@ -264,6 +269,13 @@ export class UI {
     $('eyes').hidden = !p;
     if (p) $('eyes').style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
   }
+  /** Błysk wybuchu. */
+  flash(): void {
+    const d = document.createElement('div');
+    d.className = 'flash';
+    d.onanimationend = () => d.remove();
+    document.body.append(d);
+  }
   splat(): void {
     const d = document.createElement('div');
     d.className = 'splat';
@@ -277,6 +289,7 @@ export class UI {
   // ---------- HUD ----------
   /** pressure: 0..1 albo null, gdy pasek niepotrzebny. */
   hud(day: string, stars: number, money: number, pressure: number | null): void {
+    this.lastHud = [day, stars, money, pressure];
     $('hud').hidden = false;
     // na telefonie przy czterocyfrowym utargu liczy się każdy piksel
     $('day').replaceChildren(this.label(this.compact && money > 999 ? day.replace(/^.* (?=\d\/)/, '') : day));
@@ -300,6 +313,7 @@ export class UI {
     $('hud').hidden = true;
   }
   mute(m: boolean): void {
+    this.lastMute = m;
     const text = this.compact ? '♪' : m ? T.soundOff : T.soundOn;
     $('mute').replaceChildren(this.label(text, { size: this.compact ? 13 : 10, color: m ? '#cbb3c4' : INK }));
     $('mute').setAttribute('aria-label', m ? T.unmute : T.mute);
@@ -310,6 +324,10 @@ export class UI {
   // ---------- plansze ----------
   async card(parts: HTMLElement[], button: string, cls = '', extra?: HTMLElement): Promise<void> {
     await this.menu(parts, [{ label: button, tone: 'yes' }], cls, extra);
+  }
+  /** Klient czeka na decyzję. */
+  get waiting(): boolean {
+    return !!this.pending && !this.chaos;
   }
   /** W trakcie rozgrywki, czyli bez otwartej planszy. */
   get playing(): boolean {

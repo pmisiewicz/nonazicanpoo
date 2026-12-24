@@ -175,6 +175,17 @@ export const sfx = {
   catch() { tone('square', 660, 1320, 0.09, 0.1); },
   tiptoe() { tone('triangle', 330 + Math.random() * 60, 250, 0.05, 0.07); },
   bark() { for (const d of [0, 0.17]) tone('sawtooth', 520, 190, 0.1, 0.22, d); },
+  grumble() {
+    const n = 3 + Math.floor(Math.random() * 3);
+    const f = 130 + Math.random() * 110;
+    for (let i = 0; i < n; i++) tone('triangle', f * (0.85 + Math.random() * 0.4), f * 0.8, 0.09, 0.13, i * 0.1);
+  },
+  squeak() { tone('sine', 900, 1700, 0.16, 0.12); tone('sine', 1500, 1100, 0.12, 0.08, 0.17); },
+  megaFart() {
+    noise(700, 60, 0.5, 1.5, 0.8, 0, 'lowpass');
+    tone('sine', 95, 32, 1.3, 0.7);
+    for (let i = 0; i < 7; i++) setTimeout(() => sfx.fart(2), i * 170);
+  },
   growl() {
     for (let i = 0; i < 9; i++) tone('sawtooth', 88 + Math.random() * 26, 70, 0.1, 0.2, i * 0.075);
     noise(420, 260, 1.2, 0.7, 0.14);

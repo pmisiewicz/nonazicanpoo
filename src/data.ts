@@ -36,25 +36,29 @@ export interface Day {
   paint: number;
   /** ile razy ancymon się targuje */
   haggle: [number, number];
+  /** ile osób czeka za klientem przy kasie */
+  queue: number;
+  /** szansa, że wstrzymywany bąk puści dopiero po drugim pytaniu */
+  mega: number;
 }
 
 const HONEST: Kind[] = ['shop', 'pee', 'regular', 'shop', 'pee', 'regular'];
 
 export const DAYS: Day[] = [
   { disguise: 'uniform', honest: ['shop', 'pee', 'regular', 'shop', 'regular'], villain: ['naziAsk', 'naziBuy'], finale: 'naziAsk', regulars: ['zenek', 'halinka'],
-    tells: 5, gas: 2.6, patience: 20, decoy: 0, hold: 0, paint: 0, haggle: [1, 2] },
+    tells: 5, gas: 2.6, patience: 20, decoy: 0, hold: 0, paint: 0, haggle: [1, 2], queue: 0, mega: 0 },
   { disguise: 'babcia', honest: HONEST, villain: ['naziAsk', 'naziTrick'], finale: 'theft', regulars: ['kinga', 'zenek'],
-    tells: 4, gas: 3, patience: 18, decoy: 0.2, hold: 0.25, paint: 0, haggle: [1, 2] },
+    tells: 4, gas: 3, patience: 18, decoy: 0.2, hold: 0.25, paint: 0, haggle: [1, 2], queue: 0, mega: 0 },
   { disguise: 'hydraulik', honest: HONEST, villain: ['naziAsk', 'sneak', 'naziBuy'], finale: 'rage', regulars: ['rysiek', 'halinka'],
-    tells: 3, gas: 3.4, patience: 17, decoy: 0.35, hold: 0.35, paint: 0.35, haggle: [1, 2] },
+    tells: 3, gas: 3.4, patience: 17, decoy: 0.35, hold: 0.35, paint: 0.35, haggle: [1, 2], queue: 0, mega: 0 },
   { disguise: 'sanepid', honest: HONEST, villain: ['naziAsk', 'theft', 'naziTrick'], finale: 'parcel', regulars: ['zenek', 'kinga'],
-    tells: 3, gas: 3.8, patience: 16, decoy: 0.4, hold: 0.4, paint: 0.2, haggle: [1, 2] },
+    tells: 3, gas: 3.8, patience: 16, decoy: 0.4, hold: 0.4, paint: 0.2, haggle: [1, 2], queue: 1, mega: 0.35 },
   { disguise: 'dama', honest: HONEST, villain: ['naziAsk', 'sneak', 'rage'], finale: 'fight', regulars: ['halinka', 'rysiek'],
-    tells: 2, gas: 4.2, patience: 15, decoy: 0.45, hold: 0.45, paint: 0.2, haggle: [2, 2] },
+    tells: 2, gas: 4.2, patience: 15, decoy: 0.45, hold: 0.45, paint: 0.2, haggle: [2, 2], queue: 2, mega: 0.5 },
   { disguise: 'dziecko', honest: HONEST, villain: ['naziAsk', 'parcel', 'naziTrick'], finale: 'blackout', regulars: ['kinga', 'zenek'],
-    tells: 2, gas: 4.4, patience: 14, decoy: 0.5, hold: 0.5, paint: 0.25, haggle: [2, 3] },
+    tells: 2, gas: 4.4, patience: 14, decoy: 0.5, hold: 0.5, paint: 0.25, haggle: [2, 3], queue: 2, mega: 0.6 },
   { disguise: 'kierownik', honest: HONEST, villain: ['naziAsk', 'sneak', 'fight'], finale: 'tank', regulars: ['halinka', 'rysiek'],
-    tells: 2, gas: 4.6, patience: 13, decoy: 0.5, hold: 0.5, paint: 0.2, haggle: [2, 3] },
+    tells: 2, gas: 4.6, patience: 13, decoy: 0.5, hold: 0.5, paint: 0.2, haggle: [2, 3], queue: 3, mega: 0.65 },
 ];
 
 /** Dzień w trybie bez końca: n = ilu klientów już było. */
@@ -62,6 +66,7 @@ export function endlessDay(n: number, disguise: Role): Day {
   return {
     ...DAYS[5], disguise,
     tells: n < 8 ? 3 : 2, patience: Math.max(7, 16 - n * 0.25), haggle: [1, 2],
+    queue: n < 5 ? 0 : n < 12 ? 1 : n < 20 ? 2 : 3,
   };
 }
 export const DISGUISES: Role[] = DAYS.map((d) => d.disguise);

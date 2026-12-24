@@ -23,7 +23,7 @@ export interface Story {
   GADGETS: Record<GadgetId, [name: string, text: string]>;
   barks: string[]; growls: string[];
   pauseBtn: string; paused: string; pausedText: string; unpause: string; quit: string; lockClick: string; LOCKED: string[]; cactusSaves: string;
-  STOPPED: string[]; DESPERATE: string[][]; HOLD_FAIL: string[]; PAINT: Record<Paint, string[]>;
+  STOPPED: string[]; DESPERATE: string[][]; HOLD_FAIL: string[]; HOLD_ALMOST: string[]; MEGA_FAIL: string[]; squeaks: string[]; megaFarts: string[]; kaboom: string; QUEUE_BORED: string[]; QUEUE_MAD: string[]; QUEUE_QUIT: string[]; PAINT: Record<Paint, string[]>;
   actStop: string; actPush: string; actSplit: string; actPlug: string; missed: string;
   THEFT_START: string[]; theftAlarm: string; theftHint: string; THEFT_CAUGHT: string[]; THEFT_LOST: string[];
   RAGE_START: string[]; rageHint: string; smash: string; rageGood: (n: number, all: number) => string; rageBad: (n: number, all: number) => string;

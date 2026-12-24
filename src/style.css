@@ -63,7 +63,7 @@ body:has(#overlay:not([hidden])) #pause { display: none; }
 .foot a { padding: calc(2 * var(--s)); border-bottom: var(--s) solid #d8487a; }
 .row { display: flex; align-items: flex-end; gap: calc(5 * var(--s)); }
 @keyframes pop { from { transform: scale(0.8); } }
-@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } .flash { display: none; } }
 
 /* akcje */
 .track { position: relative; display: block; height: calc(5 * var(--s)); background: #ead0dc; overflow: hidden; }
@@ -92,6 +92,8 @@ body:has(#overlay:not([hidden])) #pause { display: none; }
 #eyes i { width: calc(4 * var(--s)); height: calc(3 * var(--s)); background: #fff6a8; }
 .splat { position: fixed; pointer-events: none; animation: splat 0.7s steps(7) forwards; }
 @keyframes splat { from { scale: 0.4; } 30% { scale: 1.3; } to { scale: 1; opacity: 0; } }
+.flash { position: fixed; inset: 0; pointer-events: none; background: #fff6d0; opacity: 0.8; animation: flash 0.5s steps(6) forwards; }
+@keyframes flash { to { opacity: 0; } }
 /* sklep z gadżetami */
 .goods { display: flex; gap: calc(4 * var(--s)); align-items: stretch; }
 .good { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--s)); padding: calc(4 * var(--s)); background: #ffe9f1; box-shadow: inset 0 0 0 var(--s) var(--ink); }

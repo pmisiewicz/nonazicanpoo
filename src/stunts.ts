@@ -426,6 +426,50 @@ export class Stunts {
     return 'ok';
   }
 
+  /** Tygrys wylatuje w powietrze; nietknięta zostaje tylko toaleta z ogórkami. */
+  private async explode(tank: ReturnType<Game['world']['prop']>, done: () => void): Promise<void> {
+    const { g } = this;
+    const { world, ui } = g;
+    const at = { x: 0, y: 1.1, z: tank.position.z + 0.3 };
+    world.focus = { x: 0, y: 1.3, z: -6 };
+    for (let i = 0; i < 5; i++) {
+      sfx.tick();
+      world.emit('smoke', at, 4, 1, 0.4, -0.3);
+      world.shake(0.03 + i * 0.015);
+      await g.wait(0.42 - i * 0.06);
+    }
+    ui.flash();
+    sfx.boom();
+    sfx.crash();
+    sfx.shot();
+    world.shake(0.65);
+    done();
+    world.dropProp(tank);
+    world.emit('star', at, 40, 4.6, 0.4, 3);
+    world.emit('smoke', at, 40, 3, 0.9, -0.3);
+    world.emit('rubble', at, 30, 4.4, 0.35, 5);
+    world.emit('roll', at, 26, 4, 0.32, 5);
+    world.popup(T.kaboom, { x: 0, y: 1.7, z: -4 }, '#ffd25e', 30);
+    const scorch = world.prop(art.wreckTex('scorch'), 0.5, 0, 0.12, at.z - 0.25);
+    scorch.scale.x = 2.9;
+    world.prop(art.wreckTex('toilet'), 0.8, 0.95, 0.42, at.z);
+    // szczątki i słoiki lecą na wszystkie strony
+    const bits = [art.wreckTex('turret'), art.wreckTex('wheel'), art.wreckTex('wheel'), ...Array.from({ length: 6 }, () => art.drawItem('ogorki'))];
+    await Promise.all(bits.map((cv, i) => {
+      const m = world.prop(cv, i === 0 ? 1.1 : i < 3 ? 0.6 : 0.4, 0, 1, at.z);
+      const dx = i === 0 ? -0.7 : rand(-2.6, 2.6);
+      const up = i === 0 ? 3.4 : rand(1.4, 2.8);
+      return g.tween(i === 0 ? 1.7 : rand(1, 1.5), (k) => {
+        m.position.set(dx * k, 1 + Math.sin(k * Math.PI) * up - k * 0.9, at.z + k * (i % 2 ? 1.2 : -0.6));
+        m.rotation.z = k * (i % 2 ? 9 : -7);
+      }).then(() => {
+        if (i > 2) sfx.crash();
+        world.dropProp(m);
+      });
+    }));
+    await g.wait(0.5);
+  }
+
   // ---------- finał: czołg ----------
   async tank(): Promise<'won' | 'lost'> {
     const { g } = this;
@@ -458,13 +502,13 @@ export class Stunts {
     let life = 0;
     let shown = 0;
     let alive = true;
-    let sink = 0;
+    let gone = false;
     g.ticker((dt) => {
       life += dt;
       const f = alive && Math.floor(life * 6) % 2;
       if (f !== shown) world.setPropTex(head, faces[(shown = Number(f))]);
-      tank.scale.y = 2.3 * (1 - sink * 0.68);
-      tank.position.y = tank.scale.y / 2 - 0.02 + (alive ? Math.sin(life * 28) * 0.012 : -0.06);
+      if (gone) return false;
+      tank.position.y = 1.13 + (alive ? Math.sin(life * 28) * 0.012 : -0.06);
       head.position.set(tank.position.x, tank.position.y + 1.02, tank.position.z - 0.06);
       return true;
     });
@@ -476,7 +520,7 @@ export class Stunts {
     // faza 1: ostrzał papierem
     let flying = 0;
     const hw = world.halfWidth(-1.6) * 0.7;
-    const shots = 13;
+    const shots = 20;
     const hit = () => {
       if (g.stars <= 0) return;
       if (g.spend('cactus')) {
@@ -511,7 +555,7 @@ export class Stunts {
         },
       });
       const z0 = m.position.z;
-      void g.tween(1.7 - i * 0.03, (k) => {
+      void g.tween(Math.max(1, 1.42 - i * 0.022), (k) => {
         if (!live) return;
         const e = k * k * 0.4 + k * 0.6;
         m.position.set(tx * e, 1.25 + (ty - 1.25) * e + Math.sin(k * Math.PI) * 0.35, z0 + (-1.5 - z0) * e);
@@ -524,7 +568,8 @@ export class Stunts {
         world.dropProp(m);
         hit();
       });
-      await g.wait(Math.max(0.5, 0.85 - i * 0.03));
+      // pod koniec czasem dwie rolki naraz
+      await g.wait(i > 11 && i % 4 === 0 ? 0.12 : Math.max(0.34, 0.62 - i * 0.017));
     }
     while (flying > 0 && g.stars > 0) await g.wait(0.1);
     ui.meter(null);
@@ -602,13 +647,14 @@ export class Stunts {
     await g.say(a, T.endPickles, true);
     await g.wait(0.9);
     ui.hideBubble();
+    // odsuwa się na bok, żeby nie zasłaniać fajerwerków
+    g.gassy = null;
+    await a.walk([[-Math.min(1.4, world.halfWidth(-3.3) * 0.74), -3.3]], 2.6);
+    await this.explode(tank, () => { gone = true; });
     world.focus = { x: 0.1, y: 1.2, z: -9 };
-    // czołg siada jak suflet, żeby było widać ucieczkę
-    sfx.fart(1.6);
-    world.emit('smoke', { x: 0, y: 0.8, z: tank.position.z + 0.2 }, 14, 1.2, 0.5, -0.1);
-    await g.tween(0.9, (k) => { sink = k; });
+    g.gassy = a;
     g.gasT = 0.6;
-    await a.walk([[2.0 * Math.min(1, world.halfWidth(-5) / 2.4), -5], [0.2, -8.6], [0.2, -10.7]], 1.9);
+    await a.walk([[-1.7 * Math.min(1, world.halfWidth(-5) / 2.4), -5], [0.2, -8.6], [0.2, -10.7]], 1.9);
     g.gassy = null;
     // za dziurą maleje w stronę zachodu słońca
     await g.tween(3.2, (k) => {

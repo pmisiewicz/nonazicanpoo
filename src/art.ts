@@ -283,26 +283,55 @@ export function registerTex(): HTMLCanvasElement {
 
 // ---------- czołg, dziura w ścianie, gadżety ----------
 
-/** Cukierkowy czołg; plug = przepychacz w lufie. */
+/** Cukierkowy Tygrys od frontu: pudełkowaty kadłub, szerokie gąsienice, wielka armata. plug = przepychacz w lufie. */
 export function tankTex(plug: boolean, dead: boolean): HTMLCanvasElement {
-  const p = new Px(120, 92);
-  const body = dead ? '#7f7a8c' : '#93a488';
-  const dark = dead ? '#5f5a6c' : '#71826a';
-  for (const x of [4, 92]) {
-    p.rect(x, 48, 24, 40, '#4b4358');
-    for (let y = 50; y < 88; y += 6) p.rect(x + 1, y, 22, 3, '#6d6480');
+  const p = new Px(136, 96);
+  const body = dead ? '#8a8078' : '#d9bf83';
+  const light = dead ? '#a0968c' : '#ecd8a4';
+  const dark = dead ? '#625a58' : '#ab9058';
+  const camo = dead ? '#746b66' : '#93a86c';
+  const steel = '#4b4358';
+  // szerokie gąsienice z klockami i błotniki
+  for (const x of [2, 106]) {
+    p.rect(x, 50, 28, 44, steel);
+    for (let y = 53; y < 92; y += 5) p.rect(x + 1, y, 26, 2, '#7a7090').rect(x + 8, y, 2, 2, steel).rect(x + 18, y, 2, 2, steel);
+    p.rect(x - 1, 46, 30, 5, dark).rect(x - 1, 46, 30, 1, light);
   }
-  p.rect(24, 50, 72, 30, body).rect(24, 50, 72, 4, '#b4c2a8').rect(30, 74, 60, 10, dark);
-  p.ell(60, 36, 32, 19, body).rect(28, 38, 64, 14, body).rect(28, 48, 64, 3, dark);
-  // reflektory i kupka zamiast godła
-  p.ell(34, 62, 5, 5, '#ffe99a').ell(86, 62, 5, 5, '#ffe99a');
-  p.ell(60, 66, 9, 9, '#fffdf2').rect(54, 69, 12, 3, '#8a5a3c').rect(56, 65, 8, 4, '#a06a45').rect(58, 61, 4, 4, '#8a5a3c').rect(57, 66, 2, 2, '#ffffff').rect(61, 66, 2, 2, '#ffffff');
-  // lufa patrzy prosto na kasę
-  p.ell(60, 40, 11, 11, dark).ell(60, 40, 8, 8, '#3a3346');
-  if (plug) p.ell(60, 40, 10, 8, '#ff5f5f').ell(60, 38, 7, 4, '#ff8f8f').rect(58, 16, 4, 22, '#e8a35c');
-  // właz i bielizna na antenie
-  p.rect(44, 14, 32, 5, dark).rect(88, 2, 1, 24, '#4b4358').rect(89, 4, 12, 4, '#ffffff').rect(89, 8, 5, 4, '#ffffff').rect(96, 8, 5, 4, '#ffffff').rect(91, 5, 2, 2, '#ff8fb8').rect(97, 5, 2, 2, '#ff8fb8');
+  // kadłub: pionowa płyta czołowa, dolna płyta z zapasowymi ogniwami
+  p.rect(28, 48, 80, 24, body).rect(28, 48, 80, 2, light).rect(28, 71, 80, 2, dark);
+  p.trap(68, 73, 90, 39, 33, dark);
+  for (let x = 36; x < 98; x += 9) p.rect(x, 76, 7, 9, steel).rect(x + 1, 78, 5, 2, '#7a7090').rect(x + 1, 82, 5, 1, '#7a7090');
+  // plamy kamuflażu
+  p.ell(36, 60, 6, 7, camo).ell(96, 53, 9, 3, camo).ell(58, 69, 9, 2, camo);
+  // wizjer kierowcy, kulowe jarzmo km, reflektor
+  p.rect(38, 53, 16, 6, dark).rect(40, 55, 12, 2, '#33222e');
+  p.ell(94, 60, 5, 5, dark).ell(94, 60, 2, 2, '#33222e');
+  p.ell(29, 44, 4, 4, '#ffe99a').ell(107, 44, 4, 4, '#ffe99a');
+  // kupka zamiast godła
+  p.ell(72, 61, 8, 8, '#fffdf2').rect(67, 64, 10, 3, '#8a5a3c').rect(69, 60, 7, 4, '#a06a45').rect(71, 56, 3, 4, '#8a5a3c').rect(69, 61, 2, 2, '#ffffff').rect(73, 61, 2, 2, '#ffffff');
+  // wieża: masywny cylinder z wyrzutniami dymu i włazem dowódcy
+  p.rect(36, 22, 64, 26, body).ell(68, 23, 32, 5, light).rect(36, 24, 4, 24, dark).rect(96, 24, 4, 24, dark);
+  p.ell(48, 42, 7, 4, camo).ell(92, 30, 6, 5, camo);
+  for (const x of [28, 101]) for (let k = 0; k < 3; k++) p.rect(x + k * 2, 24 + k * 4, 6, 3, steel);
+  p.rect(50, 13, 34, 7, dark).rect(50, 13, 34, 2, light);
+  for (let x = 53; x < 82; x += 6) p.rect(x, 16, 3, 2, '#33222e');
+  // szerokie jarzmo i lufa 88 z hamulcem wylotowym, patrzy prosto na kasę
+  p.rect(44, 29, 48, 19, dark).rect(44, 29, 48, 2, light);
+  p.ell(68, 39, 13, 12, steel).ell(68, 39, 11, 10, '#7a7090').rect(54, 35, 4, 8, steel).rect(78, 35, 4, 8, steel).ell(68, 39, 7, 7, '#33222e');
+  if (plug) p.ell(68, 39, 10, 8, '#ff5f5f').ell(68, 37, 7, 4, '#ff8f8f').rect(66, 15, 4, 22, '#e8a35c');
+  // bielizna na antenie
+  p.rect(102, 2, 1, 22, steel).rect(103, 3, 12, 4, '#ffffff').rect(103, 7, 5, 4, '#ffffff').rect(110, 7, 5, 4, '#ffffff').rect(105, 4, 2, 2, '#ff8fb8').rect(111, 4, 2, 2, '#ff8fb8');
   return p.toCanvas({ outline: true, shade: true });
+}
+
+/** Szczątki po wybuchu. */
+export function wreckTex(kind: 'turret' | 'wheel' | 'toilet' | 'scorch'): HTMLCanvasElement {
+  const p = new Px(kind === 'scorch' ? 96 : 48, kind === 'scorch' ? 24 : 40);
+  if (kind === 'turret') p.rect(4, 12, 40, 18, '#8a8078').rect(4, 12, 40, 3, '#a0968c').rect(12, 5, 20, 7, '#625a58').rect(10, 18, 28, 12, '#625a58').ell(24, 24, 8, 8, '#4b4358').ell(24, 24, 5, 5, '#ff5f5f');
+  else if (kind === 'wheel') p.ell(24, 20, 15, 15, '#4b4358').ell(24, 20, 11, 11, '#8a8078').ell(24, 20, 4, 4, '#4b4358');
+  else if (kind === 'toilet') p.rect(14, 2, 20, 14, '#ffffff').rect(28, 5, 3, 2, '#ffd25e').ell(24, 21, 13, 5, '#ffffff').ell(24, 20, 9, 3, '#8fdcff').trap(24, 24, 38, 9, 6, '#f0f4ff').ell(21, 19, 3, 2, '#74c46a').ell(27, 20, 3, 2, '#5fae57');
+  else p.ell(48, 12, 46, 10, '#5b4658').ell(48, 12, 32, 7, '#3f2f42').ell(30, 10, 8, 3, '#7a6278');
+  return p.toCanvas({ outline: kind !== 'scorch', shade: true });
 }
 
 export function holeTex(): HTMLCanvasElement {
