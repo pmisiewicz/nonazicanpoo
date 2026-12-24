@@ -164,6 +164,7 @@ export const enStory: Story = {
   FIGHT_VICTIM: ['Hello, just here for the cod. Quiet day, isn’t it?', 'I hear you have fresh fish. I love fish. Fish never hurt me.'],
   FIGHT_START: ['YOU! You used ze toilet! I SAW how HAPPY you came out!', 'You jumped ze queue for ze queue! Meet my COD!', 'You smile like a man who has BEEN! Defend yourself, you flounder!'],
   fightHint: 'Break them up, quick!',
+  shoves: ['SHOO!', 'HEY!', 'DROP THE FISH!', 'ENOUGH!'],
   slaps: ['SLAP!', 'THWACK!', 'FLOUNDER!', 'COD!'],
   FIGHT_CAUGHT: ['He started it! He is REGULAR! Every MORNING!', 'Fine, I let go of ze fish! It is ze only sing I am allowed to let go!'],
   FIGHT_THANKS: ['Thank you! The fish was frozen, but my honour is fresh.', 'I am fine. Everything just tastes of the North Sea.'],

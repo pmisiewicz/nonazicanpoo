@@ -28,7 +28,7 @@ export interface Story {
   THEFT_START: string[]; theftAlarm: string; theftHint: string; THEFT_CAUGHT: string[]; THEFT_LOST: string[];
   RAGE_START: string[]; rageHint: string; smash: string; rageGood: (n: number, all: number) => string; rageBad: (n: number, all: number) => string;
   PARCEL_START: string[]; PARCEL_NOBODY: string[]; parcelHint: string; parcelClock: string; parcelStew: string; PARCEL_SELF: string[];
-  FIGHT_VICTIM: string[]; FIGHT_START: string[]; fightHint: string; slaps: string[]; FIGHT_CAUGHT: string[]; FIGHT_THANKS: string[]; FIGHT_LOST: string[];
+  FIGHT_VICTIM: string[]; FIGHT_START: string[]; fightHint: string; slaps: string[]; shoves: string[]; FIGHT_CAUGHT: string[]; FIGHT_THANKS: string[]; FIGHT_LOST: string[];
   tiptoe: string[]; sneakLabel: string; SNEAK_CAUGHT: string[];
   BLACKOUT_START: string[]; blackoutHint: string; BLACKOUT_CAUGHT: string[];
   tankRumble: string; tankIntro: string; tankPhase1: string; tankMid: string; tankPlugged: string; TANK_PLEAS: string[];

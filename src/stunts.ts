@@ -25,7 +25,7 @@ export class Stunts {
         resolve(ok);
       };
       const off = ui.target({
-        at: o.at, size: o.size ?? 50, label: o.label,
+        at: o.at, size: o.size ?? 50, label: o.label, progress: () => n / o.hits,
         onHit: () => {
           if (over) return;
           n++;
@@ -87,7 +87,7 @@ export class Stunts {
     const run = a.walk([[-1.2, -4.4], [-0.95, -5.6], [0.1, SPOT.spawn[1]]], 2.3 * slow).then(() => false);
     const got = await Promise.race([
       run,
-      this.mash({ at: this.spot(a), label: T.actStop, hint: T.theftHint, hits: 3, sec: 5.5 / slow, alive: () => a.moving, onHit: () => { sfx.slap(); a.twitch(0.4); } }),
+      this.mash({ at: this.spot(a), label: T.actStop, hint: T.theftHint, hits: 3, sec: 5.5 / slow, alive: () => a.moving, onHit: () => { a.twitch(0.5); a.jump(); world.shake(0.04); world.emit('roll', { x: a.x, y: 1.1, z: a.z + 0.1 }, 3, 1.3, 0.2, 5); } }),
     ]);
     g.ui.reset();
     if (got) {
@@ -116,6 +116,7 @@ export class Stunts {
     a.mood = 'calm';
     await g.say(a, g.line(T.RAGE_START), true);
     ui.hideBubble();
+    g.duck(true);
     await a.walk([[1.3, -4.9]], 4.4);
     const jars = 8;
     let saved = 0;
@@ -159,6 +160,7 @@ export class Stunts {
     }
     while (done < jars) await g.wait(0.1);
     ui.meter(null);
+    g.duck(false);
     const lost = jars - saved;
     if (saved) g.earn(saved * 3, a);
     if (lost) g.pay(lost * 4);
@@ -201,7 +203,7 @@ export class Stunts {
     const span = Math.min(1.1, world.halfWidth(-1.5) * 0.8);
     const ok = await this.mash({
       at: () => world.project(box.position.x, 1.22, -1.5), label: T.actPush, hint: T.parcelHint, hits: 9, sec: 5,
-      onHit: () => { push += span / 9; sfx.slap(); },
+      onHit: () => { push += span / 9; world.shake(0.04); world.emit('puff', { x: box.position.x - 0.25, y: 1, z: -1.45 }, 2, 0.5, 0.16, 0); },
     });
     gone = true;
     if (ok) {
@@ -248,24 +250,38 @@ export class Stunts {
     const cod = world.prop(art.drawItem('ryba'), 0.75, 0.2, 1.35, -2.55);
     let t = 0;
     let on = true;
+    let shove = 0;
+    let apart = 0;
+    const reach = Math.max(0.2, Math.min(1.25, world.halfWidth(-2.7) * 0.86) - 0.55);
     g.ticker((dt) => {
       if (!on) return false;
+      shove = Math.max(0, shove - dt * 6);
+      a.mesh.position.x = 0.55 + apart * reach + shove * 0.14;
+      v.mesh.position.x = -0.5 - apart * reach * 0.6 - shove * 0.08;
       const was = Math.floor(t / 0.42);
       t += dt;
       const k = (t % 0.42) / 0.42;
       cod.rotation.z = -1.1 + Math.sin(k * Math.PI) * 1.9;
-      cod.position.x = 0.35 - Math.sin(k * Math.PI) * 0.55;
+      cod.position.x = 0.35 + apart * reach - Math.sin(k * Math.PI) * 0.55;
       if (Math.floor(t / 0.42) !== was) {
         sfx.slap();
         v.twitch(0.3);
         world.emit('star', { x: -0.4, y: 1.45, z: -2.5 }, 2, 1.1, 0.14);
-        if (Math.random() < 0.4) world.popup(pick(T.slaps), { x: rand(-0.9, 0.5), y: 1.9, z: -2.4 }, '#8ad0ff', 13);
+        if (!apart && Math.random() < 0.4) world.popup(pick(T.slaps), { x: rand(-0.9, 0.5), y: 1.9, z: -2.4 }, '#8ad0ff', 13);
       }
       return true;
     });
     const ok = await this.mash({
       at: () => world.project(0.15, 1.15, -2.6), label: T.actSplit, hint: T.fightHint, size: 82, hits: 11, sec: 5.5,
-      onHit: () => { a.mesh.position.x = 0.55 + rand(-0.04, 0.08); },
+      onHit: (n) => {
+        // każde kliknięcie rozpycha ich coraz dalej
+        shove = 1;
+        apart = n / 11;
+        a.twitch(0.35);
+        world.shake(0.05);
+        world.emit('star', { x: 0.1, y: 1.3, z: -2.45 }, 4, 1.7, 0.16);
+        if (n % 3 === 1) world.popup(pick(T.shoves), { x: rand(-0.3, 0.3), y: 1.75, z: -2.4 }, '#ffe99a', 14);
+      },
     });
     on = false;
     world.dropProp(cod);

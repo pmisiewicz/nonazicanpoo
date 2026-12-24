@@ -177,6 +177,9 @@ export function naziLook(role: Role, tells: number, paint: Paint | null = null):
   return l;
 }
 
+/** Uczciwi mają najwyżej jedną mylącą cechę, ancymon zawsze co najmniej dwie. */
+export const isNazi = (l: Look): boolean => l.bigNose && l.tells.length >= 2;
+
 const cache = new Map<string, HTMLCanvasElement>();
 export function drawCharacter(l: Look, p: Pose): HTMLCanvasElement {
   const key = JSON.stringify([l, p]);

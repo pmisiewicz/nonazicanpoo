@@ -1,29 +1,36 @@
 import * as art from './art';
 import { musicRate, playTrack, sfx } from './audio';
-import { drawCharacter, innocentLook, naziLook, type Look, type Paint, type Role } from './characters';
+import { drawCharacter, innocentLook, isNazi, naziLook, type Look, type Role } from './characters';
 import * as D from './data';
 import { T, lang, switchLang } from './i18n';
 import { pick, rand, shuffle } from './pixels';
 import * as save from './save';
 import { Stunts } from './stunts';
 import type { Choice, UI } from './ui';
-import { SPOT, type Actor, type World } from './world';
+import { SPOT, type Actor, type Mood, type World } from './world';
 
 export type DayResult = 'ok' | 'poo' | 'fired' | 'tank' | 'won';
 
 const NAZI_NAME = () => T.NAMES.uniform;
 
-/** Zwykły klient z planu dnia; może już stać w kolejce. */
+/** Ktoś z planu dnia; może już stać w kolejce. */
 interface Guest {
-  kind: 'shop' | 'pee' | 'regular';
+  kind: D.Kind;
   role: Role;
   look: Look;
   rumble: boolean;
+  mood?: Mood;
+  /** ile pytań wytrzyma wstrzymywany megabąk */
+  squeeze?: number;
   id?: D.RegularId;
   actor?: Actor;
 }
+/** Numery, w których nikt nie podchodzi po prostu do kasy. */
+const STUNTS: D.Kind[] = ['theft', 'parcel', 'fight', 'sneak', 'blackout', 'tank'];
 /** Miejsca w kolejce, od najbliższego kasy. */
 const QUEUE = [[1.05, -4.15], [1.7, -5.4], [0.95, -6.6]] as const;
+/** Gdy lecą słoiki, kolejka chowa się w głębi alejki. */
+const SHELTER = [[-1.25, -7.4], [-0.45, -8.3], [-1.3, -9.3]] as const;
 
 export class Game {
   timers: { t: number; r: () => void }[] = [];
@@ -52,6 +59,7 @@ export class Game {
   /** Złość kolejki 0..1, rośnie, gdy gracz zwleka z decyzją. */
   anger = 0;
   thinking = 0;
+  ducking = false;
   grumbleT = 0;
   /** Czy Helmutowi nie podoba się obecny klient. */
   suspicious = false;
@@ -225,17 +233,15 @@ export class Game {
     let res: DayResult = 'ok';
     while (res === 'ok') {
       this.endlessCfg = D.endlessDay(this.endless, pick(D.DISGUISES));
-      const honest = Math.random() < 0.35 ? 2 : 1;
-      for (let i = 0; i < honest && res === 'ok'; i++) {
-        await this.wait(0.3);
-        while (this.upcoming.length < 5) this.upcoming.push(this.guest(Math.random() < 0.5 ? 'shop' : 'pee', this.honestRole()));
-        res = await this.serveInnocent(this.upcoming.shift()!);
+      while (this.upcoming.length < 6) {
+        for (let i = Math.random() < 0.35 ? 2 : 1; i > 0; i--) this.upcoming.push(this.guest(Math.random() < 0.5 ? 'shop' : 'pee', this.honestRole()));
+        this.upcoming.push(this.nazi(pick(D.ENDLESS_STUNTS)));
+        this.endlessCfg = D.endlessDay(this.endless, pick(D.DISGUISES));
       }
-      if (res === 'ok') {
-        await this.wait(0.3);
-        res = await this.villain(pick(D.ENDLESS_STUNTS));
-      }
-      this.endless = this.endless + 1;
+      await this.wait(0.3);
+      const g = this.upcoming.shift()!;
+      res = await this.serve(g);
+      if (isNazi(g.look)) this.endless = this.endless + 1;
       musicRate(Math.min(1.35, 1 + this.endless * 0.012));
     }
     musicRate(1);
@@ -479,6 +485,7 @@ export class Game {
     this.alarm = this.suspicious = false;
     this.upcoming = [];
     this.anger = this.thinking = 0;
+    this.ducking = false;
     this.dogT = 0;
     this.visits.clear();
     this.gassy = this.current = null;
@@ -500,24 +507,36 @@ export class Game {
     const rumble = odd && Math.random() < 0.3;
     return { kind, role, rumble, look: innocentLook(role, odd && !rumble) };
   }
-  /** Dostawia ludzi do kolejki i przesuwa ją ku kasie. */
+  /** Dostawia ludzi na koniec kolejki i przesuwa ją ku kasie. Ancymon czeka jak wszyscy. */
   fillQueue(): void {
-    this.upcoming.slice(0, this.cfg.queue).forEach((g, i) => {
-      const spot = QUEUE[i];
-      if (!g.actor) {
-        g.actor = this.world.spawn(g.look);
-        if (g.kind === 'pee') g.actor.mood = 'pee';
-        sfx.bell();
-        void g.actor.walk([[0.7, -9.6 + i * 0.4], spot], 3);
-      } else if (Math.hypot(g.actor.x - spot[0], g.actor.z - spot[1]) > 0.2) void g.actor.walk([spot], 2.4);
-    });
+    for (const [i, g] of this.upcoming.slice(0, this.cfg.queue).entries()) {
+      const spot = (this.ducking ? SHELTER : QUEUE)[i];
+      if (g.actor) {
+        if (Math.hypot(g.actor.x - spot[0], g.actor.z - spot[1]) > 0.2) void g.actor.walk([spot], this.ducking ? 4.6 : 2.4);
+        continue;
+      }
+      // za numerem popisowym nikt jeszcze nie stoi, a dwóch ancymonów naraz być nie może
+      if (STUNTS.includes(g.kind)) return;
+      if (isNazi(g.look) && [...this.world.actors].some((a) => isNazi(a.look))) return;
+      g.actor = this.world.spawn(g.look);
+      g.actor.mood = g.mood ?? (g.kind === 'pee' ? 'pee' : 'calm');
+      sfx.bell();
+      void g.actor.walk([[0.7, -9.6 + i * 0.4], spot], 3);
+    }
   }
-  /** Następny klient: z kolejki albo prosto z drzwi. */
+  /** Odsuwa kolejkę z toru lotu towaru i przywraca ją w tej samej kolejności. */
+  duck(on: boolean): void {
+    this.ducking = on;
+    if (on) for (const g of this.upcoming) g.actor?.jump();
+    this.fillQueue();
+  }
+  /** Następny klient: z kolejki albo, gdy jest pusta, prosto z drzwi. */
   async welcome(g: Guest): Promise<Actor> {
     const queued = g.actor;
-    const a = queued ? this.receive(queued) : this.enter(g.look);
+    const sly = isNazi(g.look) && g.kind !== 'naziBuy';
+    const a = queued ? this.receive(queued, sly) : this.enter(g.look, sly);
     a.angry = false;
-    if (g.kind === 'pee') a.mood = 'pee';
+    a.mood = g.mood ?? (g.kind === 'pee' ? 'pee' : 'calm');
     this.fillQueue();
     await (queued ? a.walk([SPOT.counter], 3.4) : this.toCounter(a));
     return a;
@@ -545,9 +564,13 @@ export class Game {
       this.world.popup(this.line(this.anger > 0.65 ? T.QUEUE_MAD : T.QUEUE_BORED), { x: a.x, y: a.height + 0.12, z: a.z + 0.1 }, this.anger > 0.65 ? '#ff8f8f' : '#ffe99a', 12);
     }
     if (this.anger < 1) return;
-    // pierwszy z kolejki wychodzi; na jego miejsce w planie przyjdzie ktoś z ulicy
-    const g = line[0];
+    // wychodzi ostatni, więc nowa osoba też stanie na końcu; ancymon nie odpuszcza
+    const g = line.at(-1)!;
     const a = g.actor!;
+    if (isNazi(a.look)) {
+      this.anger = 0.8;
+      return;
+    }
     g.actor = undefined;
     this.anger = 0.35;
     a.mood = 'calm';
@@ -570,7 +593,6 @@ export class Game {
     let doubleShown = this.day === 0 || this.cfg.disguise === 'kierownik';
     const regulars = [...this.cfg.regulars];
     const plan = this.plan();
-    // zwykli klienci są znani z góry, bo mogą już czekać; ancymon wpycha się bez kolejki
     for (const kind of plan) {
       if (kind === 'regular') {
         const id = regulars.shift()!;
@@ -579,18 +601,11 @@ export class Game {
         const double = kind === 'pee' && !doubleShown;
         if (double) doubleShown = true;
         this.upcoming.push(this.guest(kind, double ? this.cfg.disguise : this.honestRole()));
-      }
+      } else this.upcoming.push(this.nazi(kind));
     }
-    for (const kind of plan) {
+    while (this.upcoming.length) {
       await this.wait(0.35);
-      let res: DayResult;
-      if (kind === 'shop' || kind === 'pee') res = await this.serveInnocent(this.upcoming.shift()!);
-      else if (kind === 'regular') res = await this.serveRegular(this.upcoming.shift()!);
-      else {
-        res = await this.villain(kind);
-        this.villainsDone++;
-        this.hud();
-      }
+      const res = await this.serve(this.upcoming.shift()!);
       if (res !== 'ok') return res;
     }
     await Promise.all([...this.visits, this.away]);
@@ -598,9 +613,32 @@ export class Game {
     return 'ok';
   }
 
-  async villain(kind: D.Kind): Promise<DayResult> {
+  async serve(g: Guest): Promise<DayResult> {
+    if (g.kind === 'shop' || g.kind === 'pee') return this.serveInnocent(g);
+    if (g.kind === 'regular') return this.serveRegular(g);
+    const res = await this.villain(g.kind, g);
+    this.villainsDone++;
+    this.hud();
+    return res;
+  }
+
+  /** Wizyta ancymona; look przyda się tylko wtedy, gdy podchodzi do kasy. */
+  nazi(kind: D.Kind): Guest {
     const older = D.DAYS.slice(0, this.day).map((d) => d.disguise);
     const role = older.length && Math.random() < 0.25 ? pick(older) : this.cfg.disguise;
+    const { hold, paint, mega, tells } = this.cfg;
+    const wants = kind !== 'naziBuy';
+    const color = role !== 'uniform' && wants && Math.random() < paint ? pick(['alien', 'robot', 'carrot'] as const) : null;
+    const holds = wants && Math.random() < hold;
+    return {
+      kind, role, rumble: false, look: naziLook(role, tells, color),
+      mood: !wants ? 'calm' : holds ? 'hold' : 'poo',
+      squeeze: holds && Math.random() < mega ? 2 : 0,
+    };
+  }
+
+  async villain(kind: D.Kind, g: Guest = this.nazi(kind)): Promise<DayResult> {
+    const { role } = g;
     // przy numerach z biciem i szarpaniną bez stroju dziecka
     const adult: Role = role === 'dziecko' ? 'hydraulik' : role;
     await this.away;
@@ -615,7 +653,7 @@ export class Game {
       case 'tank':
         await Promise.all(this.visits);
         return (await this.stunts.tank()) === 'won' ? 'won' : 'tank';
-      default: return this.serveNazi(kind, role);
+      default: return this.serveNazi(g);
     }
   }
 
@@ -687,6 +725,7 @@ export class Game {
   /** Ancymon wychodzi; następny nie wejdzie, póki ten nie zniknie. */
   sendAway(a: Actor, speed = 2.6): void {
     this.away = this.leave(a, speed);
+    void this.away.then(() => this.fillQueue());
   }
   /** Kierownik przez głośnik. */
   boss(line: string): Promise<void> {
@@ -989,23 +1028,18 @@ export class Game {
   }
 
   // ---------- ancymon ----------
-  async serveNazi(kind: D.Kind, role: Role): Promise<DayResult> {
+  async serveNazi(g: Guest): Promise<DayResult> {
+    const { kind, role } = g;
     const lines = T.NAZI[role]!;
     const honest = kind === 'naziBuy';
-    const { hold, paint, haggle } = this.cfg;
-    const color: Paint | null = role !== 'uniform' && !honest && Math.random() < paint ? pick(['alien', 'robot', 'carrot'] as const) : null;
-    const a = this.enter(naziLook(role, this.cfg.tells, color), !honest);
-    this.squeeze = 0;
-    if (!honest && Math.random() < hold) {
-      a.mood = 'hold';
-      if (Math.random() < this.cfg.mega) this.squeeze = 2;
-    }
-    else if (!honest) {
-      a.mood = 'poo';
+    const { haggle } = this.cfg;
+    const color = g.look.paint;
+    this.squeeze = g.squeeze ?? 0;
+    const a = await this.welcome(g);
+    if (a.mood === 'poo') {
       this.gassy = a;
-      this.gasT = rand(0.8, 1.8);
+      this.gasT = rand(0.3, 1.2);
     }
-    await this.toCounter(a, 3.1);
 
     if (honest || kind === 'naziTrick') {
       const { sold, res } = await this.sale(a, this.basket(art.TOILETRIES, 1, 3), this.line(honest ? T.NAZI_BUY : T.NAZI_TRICK_BUY), true);

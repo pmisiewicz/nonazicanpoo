@@ -165,6 +165,7 @@ export const plStory: Story = {
   FIGHT_VICTIM: ['Dzień dobry, ja tylko po dorsza. Spokojny dzień, prawda?', 'Podobno macie świeżą rybę. Uwielbiam ryby. Nigdy mnie nie skrzywdziły.'],
   FIGHT_START: ['TY! Ty byłeś w toalecie! WIDZIAŁEM, jaki wyszedłeś SZCZĘŚLIWY!', 'Zająłeś mi kolejkę do kolejki! Poznaj mojego DORSZA!', 'Uśmiechasz się jak ktoś PO! Broń się, płaszczko!'],
   fightHint: 'Rozdziel ich, szybko!',
+  shoves: ['SIO!', 'HEJ!', 'PUŚĆ RYBĘ!', 'DOŚĆ!'],
   slaps: ['PLASK!', 'CHLAST!', 'FLĄDRA!', 'DORSZ!'],
   FIGHT_CAUGHT: ['On zaczął! Miał RUCH! Rano! REGULARNY!', 'Dobrze, puszczam rybę! Nic innego nie pozwalają mi tu puścić!'],
   FIGHT_THANKS: ['Dziękuję! Ryba była mrożona, honor mam świeży.', 'Nic mi nie jest. Tylko wszystko smakuje mi Bałtykiem.'],

@@ -19,6 +19,8 @@ export interface Target {
   label: string;
   /** Bez obwódki: gracz sam musi zauważyć cel. */
   ghost?: boolean;
+  /** Seria kliknięć: postęp 0..1 po trafieniu. Każde trafienie słychać i widać. */
+  progress?: () => number;
   onHit: () => void;
 }
 
@@ -204,13 +206,17 @@ export class UI {
     b.setAttribute('aria-label', t.label);
     b.style.width = b.style.height = `max(52px, calc(var(--s) * ${t.size}))`;
     if (!t.ghost) b.append(this.label(t.label, { size: 10, color: '#ffffff', outline: INK }));
+    const hit = () => {
+      t.onHit();
+      if (t.progress) this.feedback(b, t.progress());
+    };
     b.onpointerdown = (e) => {
       e.preventDefault();
-      t.onHit();
+      hit();
     };
     // klawiatura: click bez wcześniejszego wskaźnika
     b.onclick = (e) => {
-      if (e.detail === 0) t.onHit();
+      if (e.detail === 0) hit();
     };
     this.targets.set(b, t);
     $('targets').append(b);
@@ -219,6 +225,28 @@ export class UI {
       this.targets.delete(b);
       b.remove();
     };
+  }
+  /** Dźwięk rosnący z postępem, podskok przycisku, pierścień i iskry. */
+  private feedback(b: HTMLElement, k: number): void {
+    sfx.combo(k);
+    navigator.vibrate?.(18);
+    b.style.setProperty('--p', `${k * 100}%`);
+    b.classList.remove('bump');
+    void b.offsetWidth; // restart animacji przy szybkim klikaniu
+    b.classList.add('bump');
+    const r = b.getBoundingClientRect();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6 + Math.random() * 0.12) * Math.PI * 2;
+      const d = document.createElement('div');
+      d.className = 'spark';
+      d.style.left = `${r.left + r.width / 2 + Math.cos(a) * r.width * 0.45}px`;
+      d.style.top = `${r.top + r.height / 2 + Math.sin(a) * r.height * 0.45}px`;
+      d.style.setProperty('--dx', `${Math.cos(a) * 26 * this.scale}px`);
+      d.style.setProperty('--dy', `${Math.sin(a) * 26 * this.scale}px`);
+      d.append(this.img(drawFx('star'), 0.8));
+      d.onanimationend = () => d.remove();
+      document.body.append(d);
+    }
   }
   private place(b: HTMLElement, t: Target): void {
     const p = t.at();

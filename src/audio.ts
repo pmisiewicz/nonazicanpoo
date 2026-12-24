@@ -186,6 +186,14 @@ export const sfx = {
     tone('sine', 95, 32, 1.3, 0.7);
     for (let i = 0; i < 7; i++) setTimeout(() => sfx.fart(2), i * 170);
   },
+  /** Trafienie w serii: im bliżej końca, tym wyżej. */
+  combo(k: number) {
+    const f = 392 * 2 ** (k * 1.5);
+    tone('square', f, f * 1.25, 0.09, 0.14);
+    tone('sine', 190, 70, 0.1, 0.45);
+    noise(1800, 700, 0.9, 0.06, 0.25);
+    if (k >= 1) [1, 1.25, 1.5, 2].forEach((m, i) => tone('square', 784 * m, 784 * m, 0.13, 0.1, 0.06 + i * 0.06));
+  },
   growl() {
     for (let i = 0; i < 9; i++) tone('sawtooth', 88 + Math.random() * 26, 70, 0.1, 0.2, i * 0.075);
     noise(420, 260, 1.2, 0.7, 0.14);
