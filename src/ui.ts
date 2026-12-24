@@ -83,6 +83,7 @@ export class UI {
     this.scale = Math.max(1, Math.min(3, s));
     document.documentElement.style.setProperty('--s', `${this.scale}px`);
     // po obróceniu telefonu zmienia się miejsce na napisy u góry
+    document.querySelectorAll<HTMLElement>('#overlay:not([hidden]) > .card, #paused:not([hidden]) > .card').forEach((c) => this.fitCard(c));
     if (this.lastMute !== null) this.mute(this.lastMute);
     if (this.lastHud && !$('hud').hidden) this.hud(...this.lastHud);
   }
@@ -329,6 +330,19 @@ export class UI {
   get waiting(): boolean {
     return !!this.pending && !this.chaos;
   }
+  /** Zmniejsza planszę, aż zmieści się na ekranie w całości. */
+  private fitCard(c: HTMLElement): void {
+    const box = c.parentElement!;
+    const pad = 10; // ramka, cień i odrobina powietrza
+    let s = this.scale;
+    c.classList.remove('tight');
+    c.style.removeProperty('--s');
+    while (s > 0.5 && (c.offsetHeight + pad > box.clientHeight || c.offsetWidth + pad > box.clientWidth)) {
+      s -= 0.125;
+      c.classList.add('tight');
+      c.style.setProperty('--s', `${s}px`);
+    }
+  }
   /** W trakcie rozgrywki, czyli bez otwartej planszy. */
   get playing(): boolean {
     return !!$('overlay').hidden;
@@ -350,6 +364,7 @@ export class UI {
       this.button(T.quit, () => location.reload(), 'no'),
     );
     p.append(c);
+    this.fitCard(c);
     go.focus({ preventScroll: true });
   }
   /** Plansza z kilkoma przyciskami; zwraca indeks wybranego. */
@@ -358,21 +373,25 @@ export class UI {
     this.shownAt = performance.now();
     this.hideBubble();
     return new Promise((r) => {
+      const buttons = document.createElement('div');
+      buttons.className = 'options';
+      buttons.append(...options.map((x, i) => this.button(x.label, () => {
+        if (!this.cardReady) return;
+        o.hidden = true;
+        o.replaceChildren();
+        r(i);
+      }, x.tone)));
       const c = document.createElement('div');
       c.className = 'card';
       c.append(
         ...parts,
-        ...options.map((c, i) => this.button(c.label, () => {
-          if (!this.cardReady) return;
-          o.hidden = true;
-          o.replaceChildren();
-          r(i);
-        }, c.tone)),
+        buttons,
         ...(extra ? [extra] : []),
       );
       o.className = cls;
       o.replaceChildren(c);
       o.hidden = false;
+      this.fitCard(c);
     });
   }
   row(...els: HTMLElement[]): HTMLElement {
