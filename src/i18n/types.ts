@@ -1,4 +1,5 @@
 import type { Role } from '../characters';
+import type { Story } from './story';
 
 export interface NaziLines {
   ask: string[];
@@ -9,9 +10,7 @@ export interface NaziLines {
 
 type ByRole = Record<'any' | Role, string[]>;
 
-export interface Texts {
-  /** siedem dni w kolejności z data.ts */
-  DAYS: { title: string; memo: string }[];
+export interface BaseTexts {
   money: (n: number) => string;
   dayOf: (n: number) => string;
   takings: (money: string) => string;
@@ -19,11 +18,11 @@ export interface Texts {
   you: string; help: string; controlsMouse: string; controlsTouch: string; start: string;
   rights: string; contact: string;
   boss: string; toWork: string;
-  shiftOver: string; summary: (money: string, stopped: number) => string; nextDay: string; closeShop: string;
+  shiftOver: string; summary: (money: string, stopped: number) => string; 
   lost: string; lostText: string; fired: string; firedText: string; retry: string;
   won: string; wonText: (money: string, stopped: number) => string; again: string;
   sell: (money: string) => string; refuseSale: string; letIn: string; refuse: string;
-  minusStar: string; stopped: string; hungry: string; childRefused: string;
+  minusStar: string; hungry: string; childRefused: string;
   farts: string[]; gurgles: string[];
   signs: Record<'donut' | 'fish' | 'eat' | 'drink' | 'motto' | 'onlyPee' | 'noPoo' | 'open', string>;
   NAMES: Record<Role, string>;
@@ -34,3 +33,5 @@ export interface Texts {
   PEE_THANKS: string[]; PEE_ACCIDENT: string[]; SHOP_THANKS: string[]; SHOP_REFUSED: string[];
   REFUSALS: string[]; ASK_SURE: string;
 }
+
+export type Texts = BaseTexts & Story;

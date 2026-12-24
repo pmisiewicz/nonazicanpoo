@@ -40,7 +40,8 @@ function flat(cv: HTMLCanvasElement, tint = 0xffffff, cutout = false): THREE.Mes
   return new THREE.MeshBasicMaterial({ map: tex(cv), color: tint, alphaTest: cutout ? 0.5 : 0, side: THREE.DoubleSide });
 }
 
-export type Mood = 'calm' | 'pee' | 'poo';
+/** hold = ancymon wstrzymuje bąka i udaje spokojnego */
+export type Mood = 'calm' | 'pee' | 'poo' | 'hold';
 
 export class Actor {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -86,6 +87,16 @@ export class Actor {
   /** Krótki atak wiercenia się. */
   twitch(sec = 0.9): void { this.squirm = sec; }
   jump(): void { this.hop = 1; }
+  /** Porzuca trasę; obietnica z walk() już się nie spełni. */
+  cancel(): void {
+    this.path = [];
+    this.done = undefined;
+  }
+  /** Idzie bokiem na palcach, twarzą do kasy. */
+  sneaky = false;
+  /** Zakończenie: maleje i wznosi się ku horyzontowi. */
+  shrink = 1;
+  lift = 0;
 
   update(dt: number): void {
     this.t += dt;
@@ -118,15 +129,16 @@ export class Actor {
     if (walking && step !== this.lastStep) this.onStep?.();
     this.lastStep = step;
 
-    const urgent = this.mood !== 'calm';
+    const urgent = this.mood === 'pee' || this.mood === 'poo';
     const wiggle = this.squirm > 0 ? 3 : 1;
     if (walking) p.y = Math.abs(Math.sin(this.stepT * Math.PI)) * 0.04;
     else if (this.mood === 'pee') p.y = Math.abs(Math.sin(this.t * 7)) * 0.05;
     else p.y = 0;
-    p.y += Math.sin(this.hop * Math.PI) * 0.2;
+    p.y += Math.sin(this.hop * Math.PI) * 0.2 + this.lift;
 
     const pose: Pose = {
-      view: this.dir.z < -0.5 ? 'back' : 'front',
+      view: this.dir.z < -0.5 && !this.sneaky ? 'back' : 'front',
+      puffed: this.mood === 'hold' && !this.talking,
       step: step as 0 | 1 | 2,
       arms: this.mood === 'poo' ? 'butt' : this.mood === 'pee' ? 'crotch' : 'idle',
       turn: this.dir.x > 0.5 ? 1 : this.dir.x < -0.5 ? -1 : 0,
@@ -143,7 +155,7 @@ export class Actor {
     this.mesh.rotation.y = Math.atan2(this.world.camera.position.x - p.x, this.world.camera.position.z - p.z) * 0.9;
     this.mesh.rotation.z = sway;
     const breathe = 1 + Math.sin(this.t * 3) * 0.008 - (this.squirm > 0 ? 0.04 : 0);
-    this.mesh.scale.set(2 - breathe, breathe, 1);
+    this.mesh.scale.set((2 - breathe) * this.shrink, breathe * this.shrink, 1);
     this.shadow.position.set(p.x, 0.012, p.z + 0.05);
     this.shadow.visible = this.mesh.visible;
   }
@@ -175,6 +187,9 @@ export class World {
   private readonly renderer: THREE.WebGLRenderer;
   private parts: Particle[] = [];
   private items: THREE.Mesh[] = [];
+  private props: THREE.Object3D[] = [];
+  private decor: THREE.Object3D[] = [];
+  private readonly gadgets = new Map<art.GadgetId, THREE.Mesh>();
   private puddles: THREE.Mesh[] = [];
   private readonly wcDoor = new THREE.Group();
   private readonly wcMesh: THREE.Mesh;
@@ -343,6 +358,65 @@ export class World {
       this.items.push(m);
     });
   }
+  /** Luźny obrazek w scenie (dorsz, czołg, spadający słoik); znika przy reset(). */
+  prop(cv: HTMLCanvasElement, h: number, x: number, y: number, z: number): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
+    const m = new THREE.Mesh(quad, flat(cv, 0xffffff, true));
+    m.scale.set((h * cv.width) / cv.height, h, 1);
+    m.position.set(x, y, z);
+    this.scene.add(m);
+    this.props.push(m);
+    return m;
+  }
+  setPropTex(m: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>, cv: HTMLCanvasElement): void {
+    m.material.map = tex(cv);
+    m.material.needsUpdate = true;
+  }
+  dropProp(m: THREE.Object3D): void {
+    this.scene.remove(m);
+    this.props = this.props.filter((p) => p !== m);
+  }
+  /** Punkt sceny w pikselach okna. */
+  project(x: number, y: number, z: number): { x: number; y: number } {
+    const v = new THREE.Vector3(x, y, z).project(this.camera);
+    return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight };
+  }
+  /** Ile metrów w bok widać z kasy na danej głębokości. */
+  halfWidth(z: number): number {
+    return Math.abs(z) * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect;
+  }
+
+  /** Kupione gadżety stoją na ladzie, a sklep z czasem ładnieje. */
+  dress(day: number, owned: art.GadgetId[]): void {
+    for (const m of [...this.decor, ...this.gadgets.values()]) this.scene.remove(m);
+    this.decor = [];
+    this.gadgets.clear();
+    const put = (cv: HTMLCanvasElement, h: number, x: number, y: number, z: number) => {
+      const m = new THREE.Mesh(quad, flat(cv, 0xffffff, true));
+      m.scale.set((h * cv.width) / cv.height, h, 1);
+      m.position.set(x, y, z);
+      this.scene.add(m);
+      return m;
+    };
+    const w = Math.min(1.25, this.halfWidth(-1.6) * 0.8);
+    const spots: Record<art.GadgetId, [number, number, number]> = {
+      gasmeter: [-w * 0.62, 1.03, -1.62], tea: [w * 0.72, 1.03, -1.55], cactus: [w * 0.98, 1.05, -1.62],
+      dog: [-w * 0.28, 1.0, -1.7], mirror: [-ROOM_W + 1.1, 2.5, -6], lock: [ROOM_W - 0.25, 1.25, SPOT.wc[1] + 0.28],
+    };
+    for (const id of owned) {
+      const [x, y, z] = spots[id];
+      const m = put(art.gadgetTex(id), id === 'mirror' ? 0.9 : 0.28, x, y, z);
+      if (id === 'lock') m.rotation.y = -Math.PI / 2;
+      this.gadgets.set(id, m);
+    }
+    if (day >= 2) this.decor.push(put(art.garlandTex(), 0.75, 0, 2.85, -7.2));
+    if (day >= 4) this.decor.push(put(art.garlandTex(), 0.75, 0, 2.9, -4.8));
+    if (day >= 3) for (const x of [-1.5, 1.7]) this.decor.push(put(art.gadgetTex('cactus'), 0.9, x, 0.45, -10.4));
+  }
+  gadgetOn(id: art.GadgetId, on: boolean): void {
+    const m = this.gadgets.get(id) as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | undefined;
+    if (m) this.setPropTex(m, art.gadgetTex(id, on));
+  }
+
   clearItems(): void {
     for (const m of this.items) this.scene.remove(m);
     this.items = [];
@@ -374,6 +448,17 @@ export class World {
       this.parts.push({ m, v: new THREE.Vector3(side * rand(0.3, 0.9), rand(0.1, 0.6), rand(-0.1, 0.2)), g: -0.2, life, max: life, grow: 0.35, spin: rand(-1, 1), owned: false });
     }
   }
+  /** Napis nad postacią nie może wystawać poza kadr, także na wąskim telefonie. */
+  private keepInView(m: THREE.Mesh): void {
+    this.camera.updateMatrixWorld();
+    const p = this.camera.worldToLocal(m.position.clone());
+    if (p.z > -0.3) return;
+    const hw = this.halfWidth(p.z) * 0.96;
+    if (m.scale.x > hw * 2) m.scale.multiplyScalar((hw * 2) / m.scale.x);
+    const room = Math.max(0, hw - m.scale.x / 2);
+    p.x = Math.max(-room, Math.min(room, p.x));
+    m.position.copy(this.camera.localToWorld(p));
+  }
   popup(text: string, at: { x: number; y: number; z: number }, color: Color, size = 14): void {
     const cv = textCanvas(text, { size, color });
     const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: tex(cv), alphaTest: 0.5, depthTest: false }));
@@ -381,6 +466,7 @@ export class World {
     m.position.set(at.x, at.y, at.z);
     m.scale.set(cv.width * 0.0125, cv.height * 0.0125, 1);
     this.scene.add(m);
+    this.keepInView(m);
     this.parts.push({ m, v: new THREE.Vector3(0, 0.45, 0), g: 0, life: 1.3, max: 1.3, grow: 0, spin: 0, owned: true });
   }
   puddle(x: number, z: number): void {
@@ -411,6 +497,8 @@ export class World {
     for (const a of [...this.actors]) a.remove();
     for (const p of this.puddles) this.scene.remove(p);
     this.puddles = [];
+    for (const p of this.props) this.scene.remove(p);
+    this.props = [];
     this.clearItems();
     this.focus = this.follow = null;
     this.wcMesh.visible = true;
@@ -429,6 +517,7 @@ export class World {
         p.v.set(p.v.x * 0.6, Math.abs(p.v.y) * 0.4, p.v.z * 0.6);
       }
       p.m.scale.addScalar(p.grow * dt);
+      if (p.owned) this.keepInView(p.m);
       p.m.quaternion.copy(this.camera.quaternion);
       if (p.spin) p.m.rotateZ(p.spin * (p.max - p.life));
       if (p.m.material.transparent) p.m.material.opacity = Math.min(1, (p.life / p.max) * 1.4);

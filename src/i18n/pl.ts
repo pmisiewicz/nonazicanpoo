@@ -1,16 +1,6 @@
-import type { Texts } from './types';
+import type { BaseTexts } from './types';
 
-export const pl: Texts = {
-  // bez zdradzania, w co ancymon się przebierze
-  DAYS: [
-    { title: 'Dzień 1: Pierwsza zmiana', memo: 'Witamy w pracy! Sprzedawaj towary, a do toalety puszczaj TYLKO na siku. Kręci się tu jeden ancymon, który zawsze kłamie. Bądź uważny: patrz na ubiór i zachowanie. Nazi nie może zrobić dwójki!' },
-    { title: 'Dzień 2: Miej oko', memo: 'Ancymon nie da za wygraną i będzie kombinował. Nie wierz w pierwsze wrażenie. Sprawdzaj szczegóły ubioru i to, co klient robi z rękami.' },
-    { title: 'Dzień 3: Nadstaw ucha', memo: 'Oczy to nie wszystko. Słuchaj brzuchów, głosu i dziwnych słówek. Uczciwy klient najwyżej przebiera nogami.' },
-    { title: 'Dzień 4: Diabeł tkwi w szczegółach', memo: 'Przyjrzyj się twarzy, kołnierzykowi i butom. Jeden dziwny szczegół to jeszcze nie dowód. Dwa to już ancymon.' },
-    { title: 'Dzień 5: Zimna krew', memo: 'Robi się trudniej, wpadki są coraz drobniejsze. Jak nie masz pewności, dopytaj i patrz, czy klient się nie poci.' },
-    { title: 'Dzień 6: Nikomu nie ufaj', memo: 'Wąs może być doklejony, a ręka przy twarzy może coś zasłaniać. Poczekaj, aż brzuch zaburczy, i patrz uważnie.' },
-    { title: 'Dzień 7: Ostatnia prosta', memo: 'Ancymon jest zdesperowany i zdolny do wszystkiego. Patrz na ubiór, obserwuj zachowanie i nie daj się nikomu zagadać. Absolutnie NIKOMU.' },
-  ],
+export const pl: BaseTexts = {
   money: (n) => `${n} zł`,
   dayOf: (n) => `Dzień ${n}/7`,
   takings: (m) => `Utarg: ${m}`,
@@ -30,8 +20,6 @@ export const pl: Texts = {
   toWork: 'Do roboty!',
   shiftOver: 'Koniec zmiany!',
   summary: (m, n) => `Utarg: ${m}\nPowstrzymane dwójki: ${n}`,
-  nextDay: 'Następny dzień',
-  closeShop: 'Zamknij sklep',
   lost: 'PRZEGRANA!',
   lostText: 'Nazi zrobił dwójkę.\nHistoria tego nie wybaczy. Toaleta też nie.',
   fired: 'ZWOLNIENIE!',
@@ -45,7 +33,6 @@ export const pl: Texts = {
   letIn: 'Wpuść',
   refuse: 'Odmów uprzejmie',
   minusStar: '-1 gwiazdka',
-  stopped: 'DWÓJKA POWSTRZYMANA!',
   hungry: 'O, burczy. Bez obiadu dziś jestem.',
   childRefused: 'Mamo! Pan nie puszcza!',
   farts: ['PRRRT!', 'pfffft…', 'BRAAP!', 'prrt?'],
@@ -195,7 +182,7 @@ export const pl: Texts = {
   NAZI_WIN: ['HA! Naiwniak! ACHTUNG, IDZIE DWÓJKA!', 'Hehehe… to NIE BĘDZIE siku!'],
 
   SHOP_LINES: {
-  any: ['Dzień dobry! Tylko to poproszę.', 'Poproszę skasować, spieszę się na tramwaj.', 'Karta czy gotówka? A, to pan tu pyta.', 'Donut to dla kolegi. Kolega to ja.', 'Ładnie tu dziś pachnie. Chyba.', 'Siatkę mam swoją, z 1998.'],
+  any: ['Dzień dobry! Tylko to poproszę.', 'Poproszę skasować, spieszę się na tramwaj.', 'Karta czy gotówka? A, to pan tu pyta.', 'Donut to dla kogoś bliskiego. Bliżej się nie da.', 'Ładnie tu dziś pachnie. Chyba.', 'Siatkę mam swoją, z 1998.'],
   uniform: [],
   pan: ['Żona dała listę, ale zgubiłem. To biorę to.'],
   studentka: ['To mój obiad na cały tydzień. Proszę nie oceniać.'],
@@ -207,7 +194,7 @@ export const pl: Texts = {
   kierownik: ['Pracownicza zniżka, prawda? Żartuję. A może nie.'],
 },
   PEE_LINES: {
-  any: ['Przepraszam, czy mogę do toalety? Tylko siku.', 'Można skorzystać z WC? Wypiłem za dużo oranżady!', 'Strasznie mi się chce siku. Mogę?'],
+  any: ['Przepraszam, czy mogę do toalety? Tylko siku.', 'Można skorzystać z WC? Oranżada zrobiła swoje!', 'Strasznie mi się chce siku. Mogę?'],
   uniform: [],
   pan: ['Korek był na dwie godziny. Błagam, tylko siku.'],
   studentka: ['Duża kawa to był błąd. Mogę szybko siku?', 'Czy jest tu toaleta? Muszę tylko siku.'],

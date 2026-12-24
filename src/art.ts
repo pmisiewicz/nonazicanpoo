@@ -73,6 +73,9 @@ export function drawItem(id: string): HTMLCanvasElement {
     case 'przepychacz':
       p.rect(11, 1, 3, 14, '#e8a35c').ell(12, 19, 8, 6, '#ff5f5f', -9, 20).rect(4, 20, 17, 2, '#d84848');
       break;
+    case 'paczka':
+      p.rect(2, 7, 20, 15, '#d9a066').rect(2, 7, 20, 3, '#e8b98a').rect(10, 7, 4, 15, '#ff8fb8').rect(5, 13, 4, 3, '#ffffff').ell(9, 5, 3, 2, '#ff8fb8').ell(15, 5, 3, 2, '#ff8fb8').rect(16, 15, 4, 4, '#5b2d55').rect(17, 16, 1, 2, '#ff5f6d');
+      break;
     case 'odswiezacz':
       p.rect(7, 8, 10, 14, '#9be27a').rect(8, 4, 8, 4, '#ffffff').rect(10, 2, 5, 2, '#b99cff').ell(12, 14, 3, 3, '#ffffff').ell(12, 14, 1.2, 1.2, '#ffd25e');
       break;
@@ -110,6 +113,12 @@ export function drawFx(kind: string): HTMLCanvasElement {
     case 'shadow':
       p.ell(8, 8, 7, 7, '#5b2d55');
       return p.toCanvas();
+    case 'rubble':
+      p.rect(3, 4, 9, 8, '#ffb9cf').rect(5, 3, 5, 10, '#ff9fbd').rect(4, 5, 3, 2, '#ffe0ee');
+      return p.toCanvas({ outline: true });
+    case 'smoke':
+      p.ell(6, 9, 5, 4, '#b9b3c9').ell(10, 7, 4, 4, '#d7d2e2').ell(10, 11, 4, 3, '#a39cb8');
+      return p.toCanvas({ shade: true });
     default:
       p.rect(5, 5, 5, 5, kind);
       return p.toCanvas();
@@ -270,4 +279,75 @@ export function registerTex(): HTMLCanvasElement {
   for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) p.rect(8 + x * 4, 18 + y * 3, 3, 2, ['#ffffff', '#ffd25e', '#ff8fb8'][(x + y) % 3]);
   p.rect(2, 29, 36, 9, '#5fbdb0').rect(16, 32, 8, 2, '#ffd25e');
   return p.toCanvas({ outline: true, shade: true });
+}
+
+// ---------- czołg, dziura w ścianie, gadżety ----------
+
+/** Cukierkowy czołg; plug = przepychacz w lufie. */
+export function tankTex(plug: boolean, dead: boolean): HTMLCanvasElement {
+  const p = new Px(120, 92);
+  const body = dead ? '#7f7a8c' : '#93a488';
+  const dark = dead ? '#5f5a6c' : '#71826a';
+  for (const x of [4, 92]) {
+    p.rect(x, 48, 24, 40, '#4b4358');
+    for (let y = 50; y < 88; y += 6) p.rect(x + 1, y, 22, 3, '#6d6480');
+  }
+  p.rect(24, 50, 72, 30, body).rect(24, 50, 72, 4, '#b4c2a8').rect(30, 74, 60, 10, dark);
+  p.ell(60, 36, 32, 19, body).rect(28, 38, 64, 14, body).rect(28, 48, 64, 3, dark);
+  // reflektory i kupka zamiast godła
+  p.ell(34, 62, 5, 5, '#ffe99a').ell(86, 62, 5, 5, '#ffe99a');
+  p.ell(60, 66, 9, 9, '#fffdf2').rect(54, 69, 12, 3, '#8a5a3c').rect(56, 65, 8, 4, '#a06a45').rect(58, 61, 4, 4, '#8a5a3c').rect(57, 66, 2, 2, '#ffffff').rect(61, 66, 2, 2, '#ffffff');
+  // lufa patrzy prosto na kasę
+  p.ell(60, 40, 11, 11, dark).ell(60, 40, 8, 8, '#3a3346');
+  if (plug) p.ell(60, 40, 10, 8, '#ff5f5f').ell(60, 38, 7, 4, '#ff8f8f').rect(58, 16, 4, 22, '#e8a35c');
+  // właz i bielizna na antenie
+  p.rect(44, 14, 32, 5, dark).rect(88, 2, 1, 24, '#4b4358').rect(89, 4, 12, 4, '#ffffff').rect(89, 8, 5, 4, '#ffffff').rect(96, 8, 5, 4, '#ffffff').rect(91, 5, 2, 2, '#ff8fb8').rect(97, 5, 2, 2, '#ff8fb8');
+  return p.toCanvas({ outline: true, shade: true });
+}
+
+export function holeTex(): HTMLCanvasElement {
+  const p = new Px(96, 80);
+  p.ell(48, 42, 42, 36, '#8a4a72').ell(48, 43, 38, 33, '#ff9f7a');
+  for (let i = 0; i < 9; i++) p.ell(48 + Math.cos(i * 0.72) * 38, 42 + Math.sin(i * 0.72) * 32, 7, 6, i % 2 ? '#8a4a72' : '#ffb9cf');
+  p.ell(48, 40, 32, 26, '#ffb36b', 0, 34).ell(48, 40, 32, 26, '#ff8f8f', 35, 48).ell(48, 40, 32, 28, '#7ac06b', 49, 80);
+  p.ell(48, 40, 12, 12, '#fff0a8', 0, 48).rect(45, 52, 6, 24, '#e8c48a');
+  return p.toCanvas({ outline: true });
+}
+
+export type GadgetId = 'gasmeter' | 'mirror' | 'lock' | 'dog' | 'tea' | 'cactus';
+export function gadgetTex(id: GadgetId, on = false): HTMLCanvasElement {
+  const p = new Px(32, 32);
+  switch (id) {
+    case 'gasmeter':
+      p.rect(6, 14, 20, 15, '#8ab6ff').rect(9, 17, 14, 6, '#ffffff').rect(on ? 19 : 11, 18, 2, 4, '#d8487a').ell(16, 8, 6, 6, on ? '#ff4f5f' : '#7fd36b').rect(13, 5, 2, 2, '#ffffff').rect(10, 25, 12, 2, '#5a84d8');
+      break;
+    case 'mirror':
+      p.ell(16, 13, 12, 11, '#ff8fb8').ell(16, 13, 10, 9, '#c4f1ff').seg(11, 15, 17, 8, 1, '#ffffff').rect(14, 24, 4, 7, '#a0674b');
+      break;
+    case 'lock':
+      p.seg(10, 14, 10, 8, 1.6, '#b9c3d6').seg(22, 14, 22, 8, 1.6, '#b9c3d6').seg(10, 7, 22, 7, 1.6, '#b9c3d6').rect(5, 14, 22, 15, '#ffd25e').ell(16, 20, 2.4, 2.4, '#4a2545').rect(15, 21, 3, 5, '#4a2545');
+      break;
+    case 'dog':
+      p.ell(15, 20, 11, 5, '#a0623c').ell(25, 14, 5, 5, '#a0623c').rect(28, 14, 4, 3, '#c98a55').rect(31, 13, 1, 2, '#33222e').rect(25, 12, 2, 2, '#33222e').ell(21, 15, 2, 5, '#6b3f2a').rect(6, 24, 3, 5, '#a0623c').rect(20, 24, 3, 5, '#a0623c').seg(4, 18, 1, 12, 1, '#a0623c').rect(19, 19, 3, 3, '#ff5f6d');
+      if (on) p.rect(28, 17, 4, 3, '#ffffff').rect(28, 18, 4, 1, '#d8487a');
+      break;
+    case 'tea':
+      p.rect(6, 14, 17, 13, '#ffffff').rect(8, 13, 13, 3, '#b5d86a').rect(23, 17, 4, 2, '#ffffff').rect(26, 18, 2, 5, '#ffffff').rect(23, 23, 4, 2, '#ffffff').seg(11, 9, 12, 5, 1, '#e6e1ee').seg(17, 9, 16, 4, 1, '#e6e1ee').rect(11, 19, 7, 4, '#7fd36b');
+      break;
+    case 'cactus':
+      p.trap(16, 23, 30, 7, 5, '#e8784f').rect(11, 6, 10, 18, '#5fae57').ell(16, 7, 5, 5, '#5fae57').seg(7, 12, 7, 17, 2, '#5fae57').seg(7, 17, 11, 17, 2, '#5fae57').seg(25, 9, 25, 14, 2, '#5fae57').seg(21, 14, 25, 14, 2, '#5fae57').ell(16, 2, 2.4, 2, '#ff6fa5').rect(13, 11, 2, 2, '#33222e').rect(18, 11, 2, 2, '#33222e').rect(14, 15, 5, 1, '#33222e');
+      break;
+  }
+  return p.toCanvas({ outline: true, shade: true });
+}
+
+export function garlandTex(): HTMLCanvasElement {
+  const p = new Px(160, 24);
+  const cols = ['#ff6fa5', '#ffd25e', '#7fd6c9', '#8ab6ff', '#9be27a'];
+  for (let x = 0; x < 160; x++) p.rect(x, Math.round(2 + Math.sin((x / 160) * Math.PI * 4) ** 2 * 5), 1, 1, '#4a2545');
+  for (let i = 0; i < 13; i++) {
+    const x = 7 + i * 12;
+    p.trap(x, Math.round(3 + Math.sin((x / 160) * Math.PI * 4) ** 2 * 5), Math.round(13 + Math.sin((x / 160) * Math.PI * 4) ** 2 * 5), 4, 1, cols[i % 5]);
+  }
+  return p.toCanvas({ outline: true });
 }

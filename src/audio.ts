@@ -1,5 +1,14 @@
 // Efekty są syntezowane w WebAudio, z pliku leci tylko muzyka.
-import musicUrl from './music/schuhplattler.mp3';
+import augustin from './music/augustin.mp3';
+import billedler from './music/billedler.mp3';
+import hackbrett from './music/hackbrett.mp3';
+import holzhacker from './music/holzhacker.mp3';
+import lungauer from './music/lungauer.mp3';
+import schuhplattler from './music/schuhplattler.mp3';
+import weinschuetz from './music/weinschuetz.mp3';
+
+/** Jeden utwór na dzień; opisy i źródła w CREDITS.md. */
+const TRACKS = [schuhplattler, lungauer, augustin, hackbrett, weinschuetz, billedler, holzhacker];
 
 let ctx: AudioContext | null = null;
 let master: GainNode;
@@ -23,7 +32,7 @@ export function initAudio(): void {
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   void ctx.resume();
-  void startMusic(ctx);
+  void playTrack(track);
   // zablokowany telefon albo inna karta = cisza
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) void ctx!.suspend();
@@ -147,6 +156,27 @@ export const sfx = {
     tone('sine', 130, 26, 1.5, 0.8);
     for (let i = 0; i < 5; i++) setTimeout(() => sfx.fart(1.6), 250 + i * 230);
   },
+  tick() { tone('square', 1900, 1500, 0.03, 0.1); },
+  slap() {
+    noise(2600, 500, 0.7, 0.12, 0.5);
+    tone('sine', 240, 80, 0.12, 0.4);
+  },
+  crash() {
+    for (let i = 0; i < 6; i++) tone('triangle', 2200 + Math.random() * 2600, 1500, 0.14, 0.09, i * 0.03);
+    noise(5200, 2400, 0.8, 0.25, 0.25);
+  },
+  catch() { tone('square', 660, 1320, 0.09, 0.1); },
+  tiptoe() { tone('triangle', 330 + Math.random() * 60, 250, 0.05, 0.07); },
+  bark() { for (const d of [0, 0.17]) tone('sawtooth', 520, 190, 0.1, 0.22, d); },
+  power() { tone('sawtooth', 380, 28, 0.8, 0.25); },
+  engine() {
+    for (let i = 0; i < 14; i++) tone('sawtooth', 48 + (i % 2) * 9, 40, 0.13, 0.22, i * 0.11);
+    noise(160, 90, 0.7, 1.6, 0.4, 0, 'lowpass');
+  },
+  shot() {
+    noise(900, 90, 0.6, 0.35, 0.6, 0, 'lowpass');
+    tone('sine', 160, 45, 0.3, 0.5);
+  },
   fanfare() { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone('square', f, f, i === 5 ? 0.6 : 0.16, 0.1, i * 0.13)); },
   voice(pitch: number) {
     const f = pitch * (0.85 + Math.random() * 0.4);
@@ -155,18 +185,33 @@ export const sfx = {
 };
 
 // ---------- muzyka ----------
-// "Draunthaler Schuhplattler", Salzburger Alpinia Bauernkapelle, ok. 1908, domena publiczna (zob. CREDITS.md)
+// Nagrania z lat 1904-1924 w domenie publicznej; plik wczytuje się dopiero w swoim dniu.
 
-async function startMusic(ac: AudioContext): Promise<void> {
+let track = 0;
+let playing = -1;
+let source: AudioBufferSourceNode | null = null;
+
+export async function playTrack(n: number): Promise<void> {
+  track = n % TRACKS.length;
+  const want = track;
+  if (!ctx || playing === want) return;
+  playing = want;
   try {
-    const res = await fetch(musicUrl);
-    const buf = await ac.decodeAudioData(await res.arrayBuffer());
-    const src = ac.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    src.connect(musicGain);
-    src.start();
+    const res = await fetch(TRACKS[want]);
+    const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+    if (track !== want) return; // w międzyczasie zmienił się dzień
+    source?.stop();
+    source = ctx.createBufferSource();
+    source.buffer = buf;
+    source.loop = true;
+    source.connect(musicGain);
+    source.start();
   } catch (e) {
+    if (playing === want) playing = -1;
     console.warn('Muzyka się nie wczytała, gramy bez niej.', e);
   }
+}
+/** Tempo muzyki: finał i tryb bez końca lekko przyspieszają. */
+export function musicRate(r: number): void {
+  if (source) source.playbackRate.value = r;
 }

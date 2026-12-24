@@ -1,38 +1,89 @@
 import * as art from './art';
-import { sfx } from './audio';
-import { drawCharacter, innocentLook, naziLook, type Look, type Role } from './characters';
+import { musicRate, playTrack, sfx } from './audio';
+import { drawCharacter, innocentLook, naziLook, type Look, type Paint, type Role } from './characters';
 import * as D from './data';
 import { T, lang, switchLang } from './i18n';
 import { pick, rand, shuffle } from './pixels';
-import type { UI } from './ui';
+import * as save from './save';
+import { Stunts } from './stunts';
+import type { Choice, UI } from './ui';
 import { SPOT, type Actor, type World } from './world';
 
-type DayResult = 'ok' | 'poo' | 'fired';
+export type DayResult = 'ok' | 'poo' | 'fired' | 'tank' | 'won';
+
+const NAZI_NAME = () => T.NAMES.uniform;
 
 export class Game {
-  private timers: { t: number; r: () => void }[] = [];
-  private visits = new Set<Promise<void>>();
+  timers: { t: number; r: () => void }[] = [];
+  visits = new Set<Promise<void>>();
   /** Ancymon, któremu aktualnie burczy. */
-  private gassy: Actor | null = null;
-  private gasT = 0;
-  private current: Actor | null = null;
-  private day = 0;
-  private stars = 3;
-  private money = 0;
-  private bank = 0;
-  private caught = 0;
+  gassy: Actor | null = null;
+  gasT = 0;
+  current: Actor | null = null;
+  day = 0;
+  stars = 3;
+  money = 0;
+  bank = 0;
+  caught = 0;
+  /** Kiedy ostatni ancymon naprawdę wyszedł; dwóch naraz być nie może. */
+  away: Promise<void> = Promise.resolve();
+  readonly stunts = new Stunts(this);
+  gadgets: art.GadgetId[] = [];
+  /** Tryb bez końca: ilu klientów już było; null = kampania. */
+  endless: number | null = null;
+  endlessCfg: D.Day = D.DAYS[0];
+  tickers = new Set<(dt: number) => boolean>();
+  usedToday = new Set<art.GadgetId>();
+  villainsDone = 0;
+  alarm = false;
+  time = 0;
+  bags = new Map<readonly string[], string[]>();
+  names = new Map<Actor, string>();
 
-  constructor(private readonly world: World, private readonly ui: UI) {
+  constructor(readonly world: World, readonly ui: UI) {
     ui.onTalk = (t) => {
       if (this.current) this.current.talking = t;
     };
   }
 
-  private wait(sec: number): Promise<void> {
+  wait(sec: number): Promise<void> {
     return new Promise((r) => this.timers.push({ t: sec, r }));
   }
 
+  /** Funkcja co klatkę, dopóki zwraca true. */
+  ticker(f: (dt: number) => boolean): void {
+    this.tickers.add(f);
+  }
+  tween(sec: number, f: (k: number) => void): Promise<void> {
+    let t = 0;
+    return new Promise((r) => this.ticker((dt) => {
+      t += dt;
+      f(Math.min(1, t / sec));
+      if (t < sec) return true;
+      r();
+      return false;
+    }));
+  }
+  /** Losowa kwestia bez powtórek, dopóki pula się nie wyczerpie. */
+  line(pool: readonly string[]): string {
+    let bag = this.bags.get(pool);
+    if (!bag?.length) this.bags.set(pool, (bag = shuffle(pool)));
+    return bag.pop()!;
+  }
+  has(id: art.GadgetId): boolean {
+    return this.gadgets.includes(id);
+  }
+  /** Gadżet na jedno użycie dziennie. */
+  spend(id: art.GadgetId): boolean {
+    if (!this.has(id) || this.usedToday.has(id)) return false;
+    this.usedToday.add(id);
+    return true;
+  }
+
   update(dt: number): void {
+    this.time += dt;
+    for (const f of [...this.tickers]) if (this.tickers.has(f) && !f(dt)) this.tickers.delete(f);
+    if (this.has('gasmeter')) this.world.gadgetOn('gasmeter', this.alarm && !!this.current && this.time % 0.5 < 0.28);
     for (const t of [...this.timers]) {
       t.t -= dt;
       if (t.t <= 0) {
@@ -50,20 +101,20 @@ export class Game {
       }
     }
   }
-  private get cfg(): D.Day {
-    return D.DAYS[this.day];
+  get cfg(): D.Day {
+    return this.endless === null ? D.DAYS[this.day] : this.endlessCfg;
   }
-  private head(a: Actor) {
+  head(a: Actor) {
     // z boku, żeby napis nie zasłaniał wąsika
     return { x: a.x + (Math.random() < 0.5 ? -1 : 1) * rand(0.6, 0.75), y: a.height * 0.72, z: a.z + 0.15 };
   }
-  private fart(a: Actor): void {
+  fart(a: Actor): void {
     sfx.fart();
     a.twitch(0.7);
     this.world.fart(a);
     this.world.popup(pick(T.farts), { ...this.head(a), y: a.height * 0.45 }, '#c5ec8a', 12);
   }
-  private gurgle(a: Actor): void {
+  gurgle(a: Actor): void {
     sfx.gurgle();
     a.twitch(1.1);
     this.world.popup(pick(T.gurgles), { ...this.head(a), y: a.height * 0.5 }, '#ffb85c', 12);
@@ -71,36 +122,108 @@ export class Game {
 
   // ---------- pętla kampanii ----------
   async run(): Promise<void> {
-    await this.title();
     for (;;) {
-      this.day = 0;
-      this.bank = 0;
-      this.caught = 0;
-      while (this.day < D.DAYS.length) {
-        await this.intro();
-        const caughtBefore = this.caught;
-        const res = await this.playDay();
-        if (res === 'ok') {
-          this.bank = this.money;
-          await this.summary();
-          this.day++;
-        } else {
-          this.caught = caughtBefore;
-          await this.lost(res);
-        }
+      const mode = await this.title();
+      if (mode === 'new' && save.load()) {
+        const sure = await this.ui.menu([this.ui.label(T.eraseAsk, { size: 12, align: 'center', maxW: this.ui.maxText(240) })], [{ label: T.eraseNo, tone: 'yes' }, { label: T.eraseYes, tone: 'no' }]);
+        if (sure === 0) continue;
       }
-      await this.won();
+      if (mode === 'endless') await this.playEndless();
+      else await this.campaign(mode === 'continue');
     }
   }
 
-  private portrait(look: Look, mood: 'idle' | 'butt', k = 1): HTMLCanvasElement {
+  async campaign(resume: boolean): Promise<void> {
+    const old = resume ? save.load() : null;
+    this.endless = null;
+    this.day = old?.day ?? 0;
+    this.bank = old?.bank ?? 0;
+    this.caught = old?.caught ?? 0;
+    this.gadgets = old?.gadgets ?? [];
+    if (!resume) save.clear();
+    while (this.day < D.DAYS.length) {
+      await this.intro();
+      const caughtBefore = this.caught;
+      let res = await this.playDay();
+      while (res === 'tank') {
+        // przegrana z czołgiem powtarza tylko czołg
+        const { money, villainsDone } = this;
+        await this.lost('tank');
+        this.fresh();
+        this.money = money;
+        this.villainsDone = villainsDone;
+        res = (await this.stunts.tank()) === 'won' ? 'won' : 'tank';
+      }
+      if (res === 'won') {
+        this.bank = this.money;
+        save.clear();
+        save.unlock();
+        await this.won();
+        return;
+      }
+      if (res === 'ok') {
+        this.bank = this.money;
+        this.keep(this.day + 1);
+        await this.summary();
+        await this.shop();
+        this.day++;
+        this.keep(this.day);
+      } else {
+        this.caught = caughtBefore;
+        await this.lost(res);
+      }
+    }
+  }
+
+  keep(day: number): void {
+    save.store({ day, bank: this.bank, caught: this.caught, gadgets: this.gadgets });
+  }
+
+  async playEndless(): Promise<void> {
+    this.gadgets = [];
+    this.endless = 0;
+    this.caught = 0;
+    this.bank = 0;
+    this.day = 0;
+    this.fresh();
+    this.world.dress(5, []);
+    void playTrack(Math.floor(Math.random() * 7));
+    let res: DayResult = 'ok';
+    while (res === 'ok') {
+      this.endlessCfg = D.endlessDay(this.endless, pick(D.DISGUISES));
+      const honest = Math.random() < 0.35 ? 2 : 1;
+      for (let i = 0; i < honest && res === 'ok'; i++) {
+        await this.wait(0.3);
+        res = await this.serveInnocent(Math.random() < 0.5 ? 'shop' : 'pee', this.honestRole());
+      }
+      if (res === 'ok') {
+        await this.wait(0.3);
+        res = await this.villain(pick(D.ENDLESS_STUNTS));
+      }
+      this.endless = this.endless + 1;
+      musicRate(Math.min(1.35, 1 + this.endless * 0.012));
+    }
+    musicRate(1);
+    const best = save.record(this.caught);
+    if (res === 'fired') sfx.bad();
+    await this.ui.card(
+      [
+        this.ui.label(T.endlessOver, { size: 18, color: '#d8487a' }),
+        this.ui.img(art.drawFx(res === 'poo' ? 'poo' : 'star'), 3),
+        this.ui.label(T.endlessText(this.caught, best, T.money(this.money)), { size: 11, align: 'center', maxW: this.ui.maxText(250) }),
+      ],
+      T.toMenu,
+    );
+  }
+
+  portrait(look: Look, mood: 'idle' | 'butt', k = 1): HTMLCanvasElement {
     return this.ui.img(
       drawCharacter(look, { view: 'front', step: 0, arms: mood, turn: 0, mouth: mood === 'butt' ? 'grit' : 'smile', blink: false, sweat: mood === 'butt' }),
       k,
     );
   }
 
-  private titleFooter(): HTMLElement {
+  titleFooter(): HTMLElement {
     const mail = document.createElement('a');
     mail.href = 'mailto:roxton@poczta.fm?subject=No%20Nazi%20Can%20Poo';
     mail.setAttribute('aria-label', T.contact);
@@ -114,7 +237,17 @@ export class Game {
     return box;
   }
 
-  private async title(): Promise<void> {
+  async title(): Promise<'new' | 'continue' | 'endless'> {
+    this.endless = null;
+    this.reset();
+    this.world.dress(0, []);
+    this.ui.noHud();
+    const old = save.load();
+    const options: (Choice & { mode: 'new' | 'continue' | 'endless' })[] = [
+      ...(old ? [{ label: T.resume(old.day + 1), tone: 'yes' as const, mode: 'continue' as const }] : []),
+      { label: old ? T.newGame : T.start, tone: old ? 'no' : 'yes', mode: 'new' },
+      ...(save.unlocked() ? [{ label: T.endless(save.best()), tone: 'no' as const, mode: 'endless' as const }] : []),
+    ];
     const a = this.world.spawn(naziLook('uniform', 5));
     a.mesh.position.set(0, 0, SPOT.counter[1]);
     a.mood = 'poo';
@@ -127,7 +260,7 @@ export class Game {
       this.ui.row(this.ui.img(art.drawItem('papier')), big('NO NAZI', '#ff8fb8'), this.ui.img(art.drawItem('przepychacz'))),
       big('CAN POO', '#ffd25e'),
     );
-    await this.ui.card(
+    const chosen = await this.ui.menu(
       [
         logo,
         this.ui.label(
@@ -136,17 +269,18 @@ export class Game {
         ),
         this.ui.label(matchMedia('(pointer: coarse)').matches ? T.controlsTouch : T.controlsMouse, { size: 10, color: '#a0708f', align: 'center' }),
       ],
-      T.start,
+      options,
       'title',
       this.titleFooter(),
     );
+    return options[chosen].mode;
   }
 
-  private async intro(): Promise<void> {
-    this.reset();
-    this.stars = 3;
-    this.money = this.bank;
-    this.ui.hud(this.day + 1, this.stars, this.money);
+  async intro(): Promise<void> {
+    this.fresh();
+    this.world.dress(this.day, this.gadgets);
+    void playTrack(this.day);
+    musicRate(1);
     await this.ui.card(
       [
         this.ui.label(T.DAYS[this.day].title, { size: 16, color: '#d8487a', align: 'center', maxW: this.ui.maxText(230) }),
@@ -157,7 +291,7 @@ export class Game {
     );
   }
 
-  private async summary(): Promise<void> {
+  async summary(): Promise<void> {
     sfx.fanfare();
     await this.ui.card(
       [
@@ -169,30 +303,77 @@ export class Game {
         })),
         this.ui.label(T.summary(T.money(this.money), this.caught), { size: 11, align: 'center' }),
       ],
-      this.day + 1 < D.DAYS.length ? T.nextDay : T.closeShop,
+      T.toShop,
     );
   }
 
-  private async lost(why: 'poo' | 'fired'): Promise<void> {
+  /** Między dniami: jeden z trzech wylosowanych gadżetów. */
+  async shop(): Promise<void> {
+    const offer = shuffle(D.GADGETS.filter((x) => !this.has(x.id))).slice(0, 3);
+    if (!offer.length) return;
+    let bought: art.GadgetId | null = null;
+    const goods = document.createElement('div');
+    goods.className = 'goods';
+    const wide = innerWidth < innerHeight ? this.ui.maxText(130) : 82;
+    for (const x of offer) {
+      const b = document.createElement('button');
+      const [name, text] = T.GADGETS[x.id];
+      b.type = 'button';
+      b.className = 'good';
+      b.disabled = this.bank < x.price;
+      b.setAttribute('aria-label', `${name}, ${T.money(x.price)}. ${text}`);
+      b.append(
+        this.ui.img(art.gadgetTex(x.id)),
+        this.ui.label(name, { size: 10, color: '#d8487a' }),
+        this.ui.label(text, { size: 9, align: innerWidth < innerHeight ? 'left' : 'center', maxW: wide }),
+        this.ui.label(T.money(x.price), { size: 11 }),
+      );
+      b.onclick = () => {
+        if (bought || !this.ui.cardReady) return;
+        bought = x.id;
+        this.bank -= x.price;
+        sfx.cash();
+        document.querySelector<HTMLButtonElement>('#overlay .btn')?.click();
+      };
+      goods.append(b);
+    }
+    await this.ui.card(
+      [this.ui.label(T.shopTitle, { size: 16, color: '#2f8f82' }), this.ui.label(T.shopText(T.money(this.bank)), { size: 11, align: 'center', maxW: this.ui.maxText(280) }), goods],
+      T.skipShop,
+    );
+    if (bought) this.gadgets.push(bought);
+  }
+
+  async lost(why: DayResult): Promise<void> {
+    musicRate(1);
+    if (why === 'tank') {
+      sfx.bad();
+      await this.ui.card(
+        [this.ui.label(T.tankLost, { size: 18, color: '#d8487a' }), this.ui.img(art.tankTex(false, false), 0.8), this.ui.label(T.tankLostText, { size: 11, align: 'center', maxW: this.ui.maxText(260) })],
+        T.tankRetry,
+      );
+      return;
+    }
     if (why === 'fired') sfx.bad();
     await this.ui.card(
       why === 'poo'
         ? [
             this.ui.label(T.lost, { size: 20, color: '#d8487a' }),
             this.ui.img(art.drawFx('poo'), 3),
-            this.ui.label(T.lostText, { size: 11, align: 'center' }),
+            this.ui.label(T.lostText, { size: 11, align: 'center', maxW: this.ui.maxText(280) }),
           ]
         : [
             this.ui.label(T.fired, { size: 20, color: '#d8487a' }),
             this.portrait(innocentLook('kierownik', false), 'idle', 0.75),
-            this.ui.label(T.firedText, { size: 11, align: 'center' }),
+            this.ui.label(T.firedText, { size: 11, align: 'center', maxW: this.ui.maxText(280) }),
           ],
       T.retry,
     );
   }
 
-  private async won(): Promise<void> {
+  async won(): Promise<void> {
     this.reset();
+    this.world.dress(6, this.gadgets);
     sfx.fanfare();
     await this.ui.card(
       [
@@ -200,15 +381,67 @@ export class Game {
         this.portrait(naziLook('uniform', 5), 'butt'),
         this.ui.label(
           T.wonText(T.money(this.money), this.caught),
-          { size: 11, align: 'center' },
+          { size: 11, align: 'center', maxW: this.ui.maxText(290) },
         ),
+      ],
+      T.whatNext,
+    );
+    for (const id of ['halinka', 'zenek', 'kinga', 'rysiek'] as const) {
+      await this.ui.card(
+        [
+          this.ui.label(T.REGULARS[id].name, { size: 15, color: '#d8487a' }),
+          this.portrait(D.regularLook(id), 'idle'),
+          this.ui.label(T.REGULARS[id].epilogue, { size: 11, align: 'center', maxW: this.ui.maxText(250) }),
+        ],
+        T.next,
+      );
+    }
+    await this.ui.card(
+      [
+        this.ui.label(NAZI_NAME(), { size: 15, color: '#d8487a' }),
+        this.portrait(naziLook('uniform', 5), 'butt'),
+        this.ui.label(T.naziEpilogue, { size: 11, align: 'center', maxW: this.ui.maxText(250) }),
       ],
       T.again,
     );
   }
 
-  private reset(): void {
+  /** Czysty sklep na początek zmiany. */
+  fresh(): void {
+    this.reset();
+    this.stars = 3;
+    this.money = this.bank;
+    this.usedToday.clear();
+    this.villainsDone = 0;
+    this.hud();
+  }
+  hud(): void {
+    if (this.endless !== null) {
+      this.ui.hud(T.stoppedCount(this.caught), this.stars, this.money, null);
+      return;
+    }
+    // Ciśnienie: stała krzywa przez kampanię, rośnie z każdą odmową
+    const base = [0.03, 0.12, 0.25, 0.4, 0.55, 0.72, 0.88, 1];
+    const all = this.cfg.villain.length + 1;
+    const k = Math.min(1, this.villainsDone / all);
+    this.ui.hud(T.dayOf(this.day + 1), this.stars, this.money, base[this.day] + (base[this.day + 1] - base[this.day]) * k);
+  }
+  /** Przerywa wszystko, co się dzieje, bo ancymon dopadł toalety. */
+  abort(): void {
     this.timers = [];
+    this.tickers.clear();
+    this.visits.clear();
+    this.ui.reset();
+    this.world.clearItems();
+    this.world.follow = null;
+    for (const a of this.world.actors) a.cancel();
+  }
+  reset(): void {
+    this.timers = [];
+    this.tickers.clear();
+    this.names.clear();
+    this.away = Promise.resolve();
+    this.alarm = false;
     this.visits.clear();
     this.gassy = this.current = null;
     this.ui.reset();
@@ -216,96 +449,224 @@ export class Game {
   }
 
   // ---------- jeden dzień ----------
-  private plan(): D.Kind[] {
-    const [first, ...rest] = this.cfg.plan;
-    const isNazi = (k: D.Kind) => k.startsWith('nazi');
-    let best = [first, ...rest];
-    if (this.day === 0) return best;
-    for (let i = 0; i < 60; i++) {
-      const p = [first, ...shuffle(rest)];
-      if (!p.some((k, j) => j > 0 && isNazi(k) && isNazi(p[j - 1]))) return p;
-      best = p;
-    }
-    return best;
+  /** Między dwiema wizytami ancymona zawsze jest ktoś zwykły. */
+  plan(): D.Kind[] {
+    const { honest, villain, finale } = this.cfg;
+    const h = [honest[0], ...(this.day ? shuffle(honest.slice(1)) : honest.slice(1))];
+    const gaps = shuffle(h.map((_, i) => i).slice(this.day ? 0 : 1, -1)).slice(0, villain.length);
+    const v = shuffle(villain);
+    return [...h.flatMap((k, i) => (gaps.includes(i) ? [k, v.pop()!] : [k])), finale];
+  }
+  honestRole(): Role {
+    const known = (this.endless === null ? D.DAYS.slice(1, this.day + 1).map((d) => d.disguise) : D.DISGUISES).filter((r) => r !== 'kierownik' && r !== 'uniform');
+    return Math.random() < 0.45 && known.length ? pick(known) : pick(['pan', 'studentka'] as const);
   }
 
-  private async playDay(): Promise<DayResult> {
+  async playDay(): Promise<DayResult> {
     // pierwszy sikający to zawsze uczciwy sobowtór przebrania dnia
-    let doubleShown = this.day === 0;
-    let bossSeen = false;
-    const known = D.DAYS.slice(1, this.day + 1).map((d) => d.disguise).filter((r) => r !== 'kierownik');
+    // (prawdziwy kierownik pracuje dziś zdalnie, więc jego sobowtóra nie ma)
+    let doubleShown = this.day === 0 || this.cfg.disguise === 'kierownik';
+    const regulars = [...this.cfg.regulars];
     for (const kind of this.plan()) {
       await this.wait(0.35);
       let res: DayResult;
-      if (kind.startsWith('nazi')) {
-        const older = D.DAYS.slice(0, this.day).map((d) => d.disguise);
-        const role = older.length && Math.random() < 0.25 ? pick(older) : this.cfg.disguise;
-        res = await this.serveNazi(kind, role);
-      } else {
-        let role: Role = Math.random() < 0.45 && known.length ? pick(known) : pick(['pan', 'studentka'] as const);
-        if (kind === 'pee' && !doubleShown && !(this.cfg.disguise === 'kierownik' && bossSeen)) {
+      if (kind === 'shop' || kind === 'pee') {
+        let role = this.honestRole();
+        if (kind === 'pee' && !doubleShown) {
           role = this.cfg.disguise;
           doubleShown = true;
-          bossSeen = role === 'kierownik';
         }
         res = await this.serveInnocent(kind, role);
+      } else if (kind === 'regular') res = await this.serveRegular(regulars.shift()!);
+      else {
+        res = await this.villain(kind);
+        this.villainsDone++;
+        this.hud();
       }
       if (res !== 'ok') return res;
     }
-    await Promise.all(this.visits);
+    await Promise.all([...this.visits, this.away]);
     await this.wait(1.2);
     return 'ok';
   }
 
-  private async enter(look: Look): Promise<Actor> {
+  async villain(kind: D.Kind): Promise<DayResult> {
+    const older = D.DAYS.slice(0, this.day).map((d) => d.disguise);
+    const role = older.length && Math.random() < 0.25 ? pick(older) : this.cfg.disguise;
+    // przy numerach z biciem i szarpaniną bez stroju dziecka
+    const adult: Role = role === 'dziecko' ? 'hydraulik' : role;
+    await this.away;
+    switch (kind) {
+      case 'theft': return this.stunts.theft(adult);
+      case 'parcel': return this.stunts.parcel(role);
+      case 'fight': return this.stunts.fight(adult);
+      case 'blackout':
+        await Promise.all(this.visits);
+        return this.stunts.blackout(role);
+      case 'sneak': return this.withSneak(role);
+      case 'tank':
+        await Promise.all(this.visits);
+        return (await this.stunts.tank()) === 'won' ? 'won' : 'tank';
+      default: return this.serveNazi(kind, role);
+    }
+  }
+
+  /** Zwykły klient przy kasie, a za nim ktoś idzie bokiem do WC. */
+  async withSneak(role: Role): Promise<DayResult> {
+    await Promise.all(this.visits);
+    const { end, actor } = this.stunts.sneak(role);
+    const serve = this.serveInnocent('shop', pick(['pan', 'studentka'] as const));
+    const first = await Promise.race([serve, end]);
+    if (first !== 'reached') {
+      const res = first === 'caught' ? await serve : first;
+      if (res !== 'ok') return res as DayResult;
+      if ((await end) === 'caught') return 'ok';
+    }
+    this.abort();
+    for (const a of [...this.world.actors]) if (a !== actor) a.remove();
+    actor.sneaky = false;
+    if (await this.lockSaves(actor)) return 'ok';
+    return this.disaster(actor, true);
+  }
+
+  /** Stały bywalec: obie odpowiedzi są dobre, tylko historia idzie inaczej. */
+  async serveRegular(id: D.RegularId): Promise<DayResult> {
+    const before = D.DAYS.slice(0, this.day).filter((d) => d.regulars.includes(id)).length;
+    const story = T.REGULARS[id];
+    const scene = story.scenes[before % story.scenes.length];
+    const a = this.enter(D.regularLook(id));
+    this.names.set(a, story.name);
+    if (id === 'rysiek' && this.has('dog')) this.bark();
+    await this.toCounter(a);
+    if (scene.items) this.world.showItems(scene.items);
+    await this.say(a, scene.line);
+    const c = await this.ui.choose(scene.options.map((o, i) => ({ label: o.label, tone: i ? 'ask' : 'yes' })), this.cfg.patience + 4);
+    this.world.clearItems();
+    const o = scene.options[Math.max(0, c)];
+    if (c >= 0 && o.money > 0) {
+      sfx.cash();
+      this.earn(o.money, a);
+    } else if (c >= 0 && o.money < 0) this.pay(-o.money);
+    await this.say(a, c < 0 ? T.regularIgnored : o.reply);
+    await this.wait(0.8);
+    void this.leave(a);
+    return 'ok';
+  }
+
+  enter(look: Look, nazi = false): Actor {
     const a = this.world.spawn(look);
     this.current = a;
+    this.alarm = Math.random() < (nazi ? 0.85 : 0.12);
+    if (this.has('dog') && Math.random() < (nazi ? 0.75 : 0.07)) this.bark();
     a.onStep = () => sfx.step();
     sfx.bell();
     return a;
   }
-  private toCounter(a: Actor, speed = 3.4): Promise<void> {
+  bark(): void {
+    sfx.bark();
+    this.world.gadgetOn('dog', true);
+    void this.wait(0.7).then(() => this.world.gadgetOn('dog', false));
+    this.world.popup(pick(T.barks), { x: -Math.min(1.2, this.world.halfWidth(-1.7) * 0.7), y: 1.45, z: -1.7 }, '#ffd25e', 9);
+  }
+  /** Ancymon wychodzi; następny nie wejdzie, póki ten nie zniknie. */
+  sendAway(a: Actor, speed = 2.6): void {
+    this.away = this.leave(a, speed);
+  }
+  /** Kierownik przez głośnik. */
+  boss(line: string): Promise<void> {
+    const cur = this.current;
+    this.current = null;
+    return this.ui.say(T.speaker, line, 200, true).then(async () => {
+      await this.wait(1.1);
+      this.current ??= cur;
+      this.ui.hideBubble();
+    });
+  }
+  stopped(a: Actor): void {
+    this.caught++;
+    sfx.good();
+    this.world.popup(this.line(T.STOPPED), { x: 0, y: 2.05, z: a.z + 0.3 }, '#b8f2a6', 14);
+    this.hud();
+  }
+  pay(n: number): void {
+    const real = Math.min(n, this.money);
+    this.money -= real;
+    this.world.popup(`-${T.money(real)}`, { x: 0, y: 1.7, z: -2.2 }, '#ff7f8f');
+    this.hud();
+  }
+  /** Zamek na jedno użycie: ancymon odbija się od drzwi. */
+  async lockSaves(a: Actor, away = true): Promise<boolean> {
+    if (!this.spend('lock')) return false;
+    this.current = a;
+    this.ui.hideBubble();
+    this.world.focus = { x: SPOT.wc[0], y: 1.15, z: SPOT.wc[1] };
+    if (Math.hypot(a.x - SPOT.wc[0], a.z - SPOT.wc[1]) > 0.5) await a.walk([[2.6, -3.7], SPOT.wc], 5);
+    this.world.popup(T.lockClick, { x: a.x - 0.5, y: 2.2, z: a.z }, '#ffd25e', 14);
+    for (let i = 0; i < 3; i++) {
+      sfx.door();
+      this.world.rattle(1.4);
+      await this.wait(0.25);
+      this.world.rattle(0);
+      await this.wait(0.12);
+    }
+    await this.say(a, this.line(T.LOCKED), true);
+    await this.wait(0.6);
+    this.world.focus = null;
+    if (away) {
+      this.stopped(a);
+      this.sendAway(a, 3.4);
+    }
+    return true;
+  }
+  toCounter(a: Actor, speed = 3.4): Promise<void> {
     return a.walk([[0.45, -5.5], SPOT.counter], speed);
   }
-  private leave(a: Actor, speed = 3): Promise<void> {
+  leave(a: Actor, speed = 3): Promise<void> {
+    // przyłapany skradacz nie może zabrać dymka klientowi przy kasie
     if (this.current === a) this.current = null;
-    this.ui.hideBubble();
+    if (!this.current) this.ui.hideBubble();
     return a.walk([[-0.95, -3.7], [-0.8, -7], [0.1, SPOT.spawn[1]]], speed).then(() => {
       if (this.gassy === a) this.gassy = null;
       a.remove();
     });
   }
-  private say(a: Actor, line: string, nazi = false): Promise<void> {
+  say(a: Actor, line: string, nazi = false): Promise<void> {
     // pod przebraniem zawsze słychać trochę basu
     const base = D.PITCH[a.look.role];
-    return this.ui.say(T.NAMES[a.look.role], line, nazi ? 150 + (base - 150) * 0.45 : base);
+    return this.ui.say(this.names.get(a) ?? T.NAMES[a.look.role], line, nazi ? 150 + (base - 150) * 0.45 : base);
   }
-  private async refuse(): Promise<void> {
-    await this.ui.say(T.you, pick(T.REFUSALS), 260, true);
+  async refuse(): Promise<void> {
+    await this.ui.say(T.you, this.line(T.REFUSALS), 260, true);
     await this.wait(0.55);
   }
-  private loseStar(a: Actor): DayResult {
+  loseStar(a?: Actor): DayResult {
+    const at = { x: a?.x ?? 0, y: (a?.height ?? 1.8) + 0.1, z: (a?.z ?? -2.75) + 0.2 };
+    if (this.stars > 0 && this.spend('cactus')) {
+      sfx.good();
+      this.world.popup(T.cactusSaves, at, '#b8f2a6');
+      return 'ok';
+    }
     this.stars--;
     sfx.bad();
-    this.world.popup(T.minusStar, { x: a.x, y: a.height + 0.1, z: a.z + 0.2 }, '#ff7f8f');
-    this.ui.hud(this.day + 1, this.stars, this.money);
+    this.world.popup(T.minusStar, at, '#ff7f8f');
+    this.hud();
     return this.stars <= 0 ? 'fired' : 'ok';
   }
-  private earn(n: number, a: Actor): void {
+  earn(n: number, a?: Actor): void {
     this.money += n;
-    this.world.popup(`+${T.money(n)}`, { x: a.x + 0.3, y: a.height * 0.8, z: a.z + 0.3 }, '#ffd25e');
+    this.world.popup(`+${T.money(n)}`, { x: (a?.x ?? 0) + 0.3, y: (a?.height ?? 1.9) * 0.8, z: (a?.z ?? -2.75) + 0.3 }, '#ffd25e');
     this.world.emit('coin', { x: -0.9, y: 1.3, z: -1.4 }, 6, 1, 0.13);
-    this.ui.hud(this.day + 1, this.stars, this.money);
+    this.hud();
   }
 
   /** Kasowanie całych zakupów jednym kliknięciem. */
-  private async sale(a: Actor, items: art.Item[], line: string, nazi: boolean): Promise<{ sold: boolean; res: DayResult }> {
+  async sale(a: Actor, items: art.Item[], line: string, nazi: boolean): Promise<{ sold: boolean; res: DayResult }> {
     this.world.showItems(items.map((i) => i.id));
     await this.say(a, line, nazi);
     const total = items.reduce((s, i) => s + i.price, 0);
     const c = await this.ui.choose(
       [{ label: T.sell(T.money(total)), tone: 'yes' }, { label: T.refuseSale, tone: 'no' }],
-      this.cfg.patience,
+      this.patience,
     );
     if (c === 0) {
       items.forEach((_, i) => sfx.beep(i));
@@ -318,24 +679,28 @@ export class Game {
     this.world.clearItems();
     a.sad = true;
     const res = this.loseStar(a);
-    await this.say(a, pick(T.SHOP_REFUSED), nazi);
+    await this.say(a, this.line(T.SHOP_REFUSED), nazi);
     await this.wait(0.7);
     return { sold: false, res };
   }
 
-  private basket(from: art.Item[], min: number, max: number): art.Item[] {
+  get patience(): number {
+    return this.cfg.patience * (this.has('tea') ? 1.4 : 1);
+  }
+
+  basket(from: art.Item[], min: number, max: number): art.Item[] {
     return shuffle(from).slice(0, Math.floor(rand(min, max + 1)));
   }
-  private lines(set: Record<'any' | Role, string[]>, role: Role): string {
+  lines(set: Record<'any' | Role, string[]>, role: Role): string {
     const own = set[role];
-    return pick(own.length && Math.random() < 0.75 ? own : set.any);
+    return this.line(own.length && Math.random() < 0.6 ? own : set.any);
   }
 
   // ---------- uczciwi ----------
-  private async serveInnocent(kind: D.Kind, role: Role): Promise<DayResult> {
+  async serveInnocent(kind: D.Kind, role: Role): Promise<DayResult> {
     const odd = Math.random() < this.cfg.decoy;
     const rumble = odd && Math.random() < 0.3;
-    const a = await this.enter(innocentLook(role, odd && !rumble));
+    const a = this.enter(innocentLook(role, odd && !rumble));
     if (kind === 'pee') a.mood = 'pee';
     await this.toCounter(a);
 
@@ -344,7 +709,7 @@ export class Game {
       const { sold, res } = await this.sale(a, this.basket(mix, 2, 4), this.lines(T.SHOP_LINES, role), false);
       if (res !== 'ok') return res;
       if (sold) {
-        await this.say(a, pick(T.SHOP_THANKS));
+        await this.say(a, this.line(T.SHOP_THANKS));
         await this.wait(0.35);
       }
       void this.leave(a);
@@ -360,7 +725,7 @@ export class Game {
     const c = await this.askLoop(a, () => this.lines(T.PEE_SURE, role), false);
     if (c === 'let') {
       a.jump();
-      void this.say(a, pick(T.PEE_THANKS));
+      void this.say(a, this.line(T.PEE_THANKS));
       const show = this.world.narrow;
       if (show) this.world.follow = a;
       let inside = () => {};
@@ -386,7 +751,7 @@ export class Game {
     else {
       sfx.piddle();
       this.world.popup('PSSSS…', { x: a.x, y: 0.9, z: a.z + 0.2 }, '#ffe873');
-      await this.say(a, pick(T.PEE_ACCIDENT));
+      await this.say(a, this.line(T.PEE_ACCIDENT));
       let last = a.z;
       a.onStep = () => {
         sfx.step();
@@ -404,7 +769,7 @@ export class Game {
   }
 
   /** Uczciwa wizyta w toalecie, toczy się w tle. */
-  private async visit(a: Actor, inside: () => void): Promise<void> {
+  async visit(a: Actor, inside: () => void): Promise<void> {
     await a.walk([[2.6, -3.7], SPOT.wc], 4);
     this.world.setDoor(true);
     sfx.door();
@@ -431,7 +796,7 @@ export class Game {
     a.remove();
   }
 
-  private async askLoop(a: Actor, sure: () => string, nazi: boolean): Promise<'let' | 'refuse' | 'timeout'> {
+  async askLoop(a: Actor, sure: () => string, nazi: boolean): Promise<'let' | 'refuse' | 'timeout'> {
     let asks = 2;
     for (;;) {
       const c = await this.ui.choose(
@@ -440,7 +805,7 @@ export class Game {
           { label: T.refuse, tone: 'no' },
           ...(asks > 0 ? [{ label: T.ASK_SURE, tone: 'ask' as const }] : []),
         ],
-        this.cfg.patience,
+        this.patience,
       );
       if (c === 0) return 'let';
       if (c === 1) return 'refuse';
@@ -448,6 +813,22 @@ export class Game {
       asks--;
       await this.ui.say(T.you, T.ASK_SURE, 260, true);
       await this.wait(0.3);
+      if (nazi && a.mood === 'hold') {
+        // wstrzymywał aż do tego pytania
+        a.mood = 'poo';
+        this.world.shake(0.04);
+        for (let i = 0; i < 4; i++) {
+          this.fart(a);
+          sfx.fart(1.5);
+          await this.wait(0.24);
+        }
+        this.gassy = a;
+        this.gasT = 2;
+        await this.wait(0.3);
+        await this.say(a, this.line(T.HOLD_FAIL), true);
+        await this.wait(0.5);
+        continue;
+      }
       if (nazi) {
         this.gurgle(a);
         await this.wait(0.35);
@@ -457,64 +838,70 @@ export class Game {
   }
 
   // ---------- ancymon ----------
-  private async serveNazi(kind: D.Kind, role: Role): Promise<DayResult> {
+  async serveNazi(kind: D.Kind, role: Role): Promise<DayResult> {
     const lines = T.NAZI[role]!;
-    const a = await this.enter(naziLook(role, this.cfg.tells));
     const honest = kind === 'naziBuy';
-    if (!honest) {
+    const { hold, paint, haggle } = this.cfg;
+    const color: Paint | null = role !== 'uniform' && !honest && Math.random() < paint ? pick(['alien', 'robot', 'carrot'] as const) : null;
+    const a = this.enter(naziLook(role, this.cfg.tells, color), !honest);
+    if (!honest && Math.random() < hold) a.mood = 'hold';
+    else if (!honest) {
       a.mood = 'poo';
       this.gassy = a;
       this.gasT = rand(0.8, 1.8);
     }
     await this.toCounter(a, 3.1);
 
-    if (kind !== 'naziAsk') {
-      const { sold, res } = await this.sale(a, this.basket(art.TOILETRIES, 1, 3), pick(honest ? T.NAZI_BUY : T.NAZI_TRICK_BUY), true);
+    if (honest || kind === 'naziTrick') {
+      const { sold, res } = await this.sale(a, this.basket(art.TOILETRIES, 1, 3), this.line(honest ? T.NAZI_BUY : T.NAZI_TRICK_BUY), true);
       if (res !== 'ok') return res;
       if (honest || !sold) {
         if (sold) {
-          await this.say(a, pick(T.NAZI_BUY_THANKS), true);
+          await this.say(a, this.line(T.NAZI_BUY_THANKS), true);
           await this.wait(0.5);
         }
-        void this.leave(a);
+        this.sendAway(a);
         return 'ok';
       }
     }
 
-    const haggles = shuffle(lines.haggle).slice(0, Math.random() < 0.5 ? 1 : 2);
-    const sures = shuffle(lines.sure);
-    let line = kind === 'naziTrick' ? pick(T.NAZI_TRICK_ASK) : pick(lines.ask);
+    // im większe Ciśnienie, tym bardziej zdesperowane argumenty
+    const tier = this.endless !== null ? pick([0, 1, 2]) : Math.floor(this.day / 2) - 1;
+    const haggles = Array.from({ length: Math.round(rand(...haggle)) }, (_, i) => this.line(tier >= 0 && i % 2 === 0 ? T.DESPERATE[Math.min(2, tier)] : lines.haggle));
+    const sures = [...(color ? [this.line(T.PAINT[color])] : []), this.line(lines.sure), this.line(lines.sure)];
+    let line = kind === 'naziTrick' ? this.line(T.NAZI_TRICK_ASK) : this.line(lines.ask);
     let n = 0;
     for (;;) {
       await this.say(a, line, true);
       const c = await this.askLoop(a, () => sures[n++ % sures.length], true);
-      if (c !== 'refuse') return this.disaster(a);
+      if (c !== 'refuse') return (await this.lockSaves(a)) ? 'ok' : this.disaster(a);
       await this.refuse();
       const next = haggles.shift();
       if (!next) break;
-      this.fart(a);
+      if (a.mood !== 'hold') this.fart(a);
       line = next;
     }
-    this.caught++;
-    sfx.good();
-    this.world.popup(T.stopped, { x: 0, y: 2.05, z: a.z + 0.3 }, '#b8f2a6', 14);
+    a.mood = 'poo';
+    this.stopped(a);
     this.earn(20, a);
-    await this.say(a, pick(T.NAZI_LEAVE), true);
+    if (kind === 'rage') return this.stunts.rage(a);
+    await this.say(a, this.line(T.NAZI_LEAVE), true);
     await this.wait(0.6);
-    void this.leave(a, 2.4);
+    this.sendAway(a, 2.6);
     return 'ok';
   }
 
   /** Nazi robi dwójkę. Wszystko stracone. */
-  private async disaster(a: Actor): Promise<DayResult> {
+  async disaster(a: Actor, atDoor = false): Promise<DayResult> {
     const wc = { x: SPOT.wc[0], y: 1.15, z: SPOT.wc[1] };
     a.jump();
-    await this.say(a, pick(T.NAZI_WIN), true);
+    await this.say(a, this.line(T.NAZI_WIN), true);
     await this.wait(0.4);
     this.world.focus = wc;
     this.current = null;
     this.ui.hideBubble();
-    await a.walk([[2.6, -3.7], SPOT.wc], 5);
+    if (!atDoor) await a.walk([[2.6, -3.7], SPOT.wc], 5);
+    else await this.wait(0.5);
     this.world.setDoor(true);
     sfx.door();
     await this.wait(0.3);

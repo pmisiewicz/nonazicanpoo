@@ -1,17 +1,7 @@
-import type { Texts } from './types';
+import type { BaseTexts } from './types';
 
 // Nie tłumaczenie słowo w słowo, tylko żarty, które działają po angielsku.
-export const en: Texts = {
-  // bez zdradzania, w co ancymon się przebierze
-  DAYS: [
-    { title: 'Day 1: First Shift', memo: 'Welcome aboard! Sell groceries, and let customers use the loo for a WEE ONLY. One scoundrel lurks about, and he always lies. Stay alert: watch the clothes and the behaviour. No Nazi can poo!' },
-    { title: 'Day 2: Eyes Peeled', memo: 'The scoundrel will not give up, and he is getting creative. Never trust a first impression. Check the details of the outfit, and where those hands are.' },
-    { title: 'Day 3: Ears Open', memo: 'Eyes are not everything. Listen to the bellies, the voice and any odd little words. An honest customer only does the wee-wee dance.' },
-    { title: 'Day 4: The Devil Wears Details', memo: 'Study the face, the collar and the boots. One odd detail proves nothing. Two odd details prove a number two.' },
-    { title: 'Day 5: Keep Your Cool', memo: 'It gets harder, the slip-ups are getting smaller. If in doubt, ask again and watch for sweat.' },
-    { title: 'Day 6: Trust No One', memo: 'A moustache can be glued on, and a hand near the face may be hiding something. Wait for the belly to rumble, then look closely.' },
-    { title: 'Day 7: The Final Stretch', memo: 'The scoundrel is desperate and capable of anything. Watch the clothes, watch the behaviour, and let nobody sweet-talk you. Absolutely NOBODY.' },
-  ],
+export const en: BaseTexts = {
   money: (n) => `$${n}`,
   dayOf: (n) => `Day ${n}/7`,
   takings: (m) => `Till: ${m}`,
@@ -31,8 +21,6 @@ export const en: Texts = {
   toWork: 'To work!',
   shiftOver: 'Shift over!',
   summary: (m, n) => `Till: ${m}\nPoos prevented: ${n}`,
-  nextDay: 'Next day',
-  closeShop: 'Close the shop',
   lost: 'POO-TASTROPHE!',
   lostText: 'A Nazi did a number two.\nHistory will not forgive you. Nor will the plumbing.',
   fired: "YOU'RE FIRED!",
@@ -46,7 +34,6 @@ export const en: Texts = {
   letIn: 'Let them in',
   refuse: 'Politely refuse',
   minusStar: '-1 star',
-  stopped: 'POO PREVENTED!',
   hungry: 'Ooh, rumbly. I skipped lunch.',
   childRefused: 'Muuum! The shop person said no!',
   farts: ['PFFFRT!', 'toot…', 'BRAAAP!', 'parp?'],

@@ -15,6 +15,9 @@ export type Role =
 export type Tell = 'wasik' | 'monokl' | 'oficerki' | 'kolnierz';
 export const ALL_TELLS: Tell[] = ['wasik', 'monokl', 'oficerki', 'kolnierz'];
 
+export type Paint = 'alien' | 'robot' | 'carrot';
+const PAINT: Record<Paint, Color> = { alien: '#7fcf5f', robot: '#b4bccb', carrot: '#ff9838' };
+
 export interface Look {
   role: Role;
   skin: Color;
@@ -34,6 +37,8 @@ export interface Look {
   lips: boolean;
   bigNose: boolean;
   tells: Tell[];
+  /** Nieudolnie pomalowana twarz (ok. 90%); dłonie i uszy zostają różowe. */
+  paint: Paint | null;
   /** Jak ancymon kamufluje wąsik; przy skurczu brzucha kamuflaż na chwilę zawodzi. */
   cover: 'none' | 'hand' | 'walrus' | 'handlebar';
   scale: number;
@@ -44,6 +49,8 @@ export interface Pose {
   /** 0 = stoi, 1/2 = klatki chodu */
   step: 0 | 1 | 2;
   arms: 'idle' | 'butt' | 'crotch';
+  /** wstrzymuje bąka: nadęte, czerwone policzki */
+  puffed?: boolean;
   turn: -1 | 0 | 1;
   mouth: 'smile' | 'open' | 'grit' | 'sad';
   blink: boolean;
@@ -80,6 +87,7 @@ function base(role: Role): Look {
     lips: false,
     bigNose: false,
     tells: [],
+    paint: null,
     cover: 'none',
     scale: 1,
   };
@@ -141,7 +149,7 @@ export function innocentLook(role: Role, decoy: boolean): Look {
 }
 
 /** Ancymon w przebraniu, z którego coś zawsze wystaje. */
-export function naziLook(role: Role, tells: number): Look {
+export function naziLook(role: Role, tells: number, paint: Paint | null = null): Look {
   const l = base(role);
   l.skin = '#ffd0b8';
   l.hair = role === 'babcia' ? '#e6e1ee' : '#6b4a35';
@@ -159,6 +167,11 @@ export function naziLook(role: Role, tells: number): Look {
   }
   if (l.tells.includes('monokl')) l.glasses = false;
   if (role === 'dziecko') l.scale = 0.84;
+  if (paint) {
+    l.paint = paint;
+    l.cover = 'none';
+    l.glasses = false;
+  }
   return l;
 }
 
@@ -360,6 +373,16 @@ function drawHead(px: Px, l: Look, p: Pose, back: boolean, by: number, has: (t: 
 function drawFace(px: Px, l: Look, p: Pose, cy: number, f: number, has: (t: Tell) => boolean): void {
   const ink = '#3a2440';
   const nazi = l.bigNose && l.tells.length >= 2;
+  if (l.paint) {
+    const c = PAINT[l.paint];
+    px.ell(32, cy + 2, 12.6, 12, c);
+    // niedoróbki: łaty gołej skóry, zacieki na szyi
+    px.ell(22, cy + 9, 2.4, 1.6, l.skin).rect(41, cy - 4, 3, 3, l.skin).rect(27, cy - 6, 4, 1, l.skin).rect(38, cy + 11, 3, 2, l.skin);
+    px.rect(24, cy + 14, 2, 4, c).rect(35, cy + 14, 2, 6, c).rect(40, cy + 13, 1, 3, c);
+    if (l.paint === 'robot') for (const [x, y] of [[22, -1], [42, 7], [23, 5]]) px.rect(x, cy + y, 2, 2, '#6d7688');
+    if (l.paint === 'alien') px.rect(26, cy + 6, 2, 1, '#4f9a3a').rect(37, cy + 5, 3, 1, '#4f9a3a');
+  }
+  if (p.puffed) px.ell(19, cy + 6, 5, 4.4, '#ff6f7d').ell(45, cy + 6, 5, 4.4, '#ff6f7d');
   // rumieńce
   px.ell(22 + f, cy + 5, 2.6, 1.6, p.sweat ? '#ff7f8f' : '#ff9fa8').ell(42 + f, cy + 5, 2.6, 1.6, p.sweat ? '#ff7f8f' : '#ff9fa8');
   // oczy
