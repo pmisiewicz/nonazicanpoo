@@ -536,7 +536,9 @@ export class Stunts {
     // faza 1: ostrzał papierem
     let flying = 0;
     const hw = world.halfWidth(-1.6) * 0.7;
-    const shots = 20;
+    const shots = 16;
+    // po każdej przegranej ostrzał jest o 12% wolniejszy
+    const ease = 1 + Math.min(3, g.tankLosses) * 0.12;
     const hit = () => {
       if (g.stars <= 0) return;
       if (g.spend('cactus')) {
@@ -559,7 +561,7 @@ export class Stunts {
       let live = true;
       flying++;
       const off = ui.target({
-        at: () => world.project(m.position.x, m.position.y, m.position.z), size: 36, label: '',
+        at: () => world.project(m.position.x, m.position.y, m.position.z), size: 52, label: '',
         onHit: () => {
           if (!live) return;
           live = false;
@@ -571,7 +573,7 @@ export class Stunts {
         },
       });
       const z0 = m.position.z;
-      void g.tween(Math.max(1, 1.42 - i * 0.022), (k) => {
+      void g.tween(Math.max(1.35, 1.7 - i * 0.022) * ease, (k) => {
         if (!live) return;
         const e = k * k * 0.4 + k * 0.6;
         m.position.set(tx * e, 1.25 + (ty - 1.25) * e + Math.sin(k * Math.PI) * 0.35, z0 + (-1.5 - z0) * e);
@@ -584,8 +586,7 @@ export class Stunts {
         world.dropProp(m);
         hit();
       });
-      // pod koniec czasem dwie rolki naraz
-      await g.wait(i > 11 && i % 4 === 0 ? 0.12 : Math.max(0.34, 0.62 - i * 0.017));
+      await g.wait(Math.max(0.52, 0.78 - i * 0.018) * ease);
     }
     while (flying > 0 && g.stars > 0) await g.wait(0.1);
     ui.meter(null);

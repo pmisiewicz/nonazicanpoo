@@ -60,6 +60,8 @@ export class Game {
   anger = 0;
   thinking = 0;
   ducking = false;
+  /** Przegrane z czołgiem w tej kampanii. */
+  tankLosses = 0;
   grumbleT = 0;
   /** Czy Helmutowi nie podoba się obecny klient. */
   suspicious = false;
@@ -182,6 +184,7 @@ export class Game {
     this.bank = old?.bank ?? 0;
     this.caught = old?.caught ?? 0;
     this.gadgets = old?.gadgets ?? [];
+    this.tankLosses = 0;
     if (!resume) save.clear();
     while (this.day < D.DAYS.length) {
       await this.intro();
@@ -189,6 +192,7 @@ export class Game {
       let res = await this.playDay();
       while (res === 'tank') {
         // przegrana z czołgiem powtarza tylko czołg
+        this.tankLosses++;
         const { money, villainsDone } = this;
         await this.lost('tank');
         this.fresh();
