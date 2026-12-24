@@ -26,6 +26,7 @@ export class UI {
   private scale = 3;
   private typing: { full: string; n: number; pitch: number; done: () => void } | null = null;
   private pending: { left: number; total: number; resolve: (i: number) => void; armed: number } | null = null;
+  paused = false;
   private shownAt = 0;
   /** Świeża plansza ignoruje rozpędzone kliknięcia. */
   get cardReady(): boolean {
@@ -43,7 +44,7 @@ export class UI {
     this.resize();
     addEventListener('resize', () => this.resize());
     addEventListener('keydown', (e) => {
-      if (e.repeat) return;
+      if (e.repeat || this.paused) return;
       if (e.code === 'Space' || e.code === 'Enter') {
         // zaznaczony Tabem przycisk na planszy obsłuży sama przeglądarka
         if (document.activeElement?.closest('#overlay button, #overlay a')) return;
@@ -277,7 +278,8 @@ export class UI {
   /** pressure: 0..1 albo null, gdy pasek niepotrzebny. */
   hud(day: string, stars: number, money: number, pressure: number | null): void {
     $('hud').hidden = false;
-    $('day').replaceChildren(this.label(day));
+    // na telefonie przy czterocyfrowym utargu liczy się każdy piksel
+    $('day').replaceChildren(this.label(this.compact && money > 999 ? day.replace(/^.* (?=\d\/)/, '') : day));
     $('pressure').hidden = pressure === null;
     if (pressure !== null) {
       $('pressure-icon').replaceChildren(...(this.compact ? [] : [this.label(T.pressure, { size: 9 })]), this.img(drawFx('poo'), 0.8));
@@ -301,11 +303,36 @@ export class UI {
     const text = this.compact ? '♪' : m ? T.soundOff : T.soundOn;
     $('mute').replaceChildren(this.label(text, { size: this.compact ? 13 : 10, color: m ? '#cbb3c4' : INK }));
     $('mute').setAttribute('aria-label', m ? T.unmute : T.mute);
+    $('pause').replaceChildren(this.label(this.compact ? 'II' : T.pauseBtn, { size: this.compact ? 12 : 10 }));
+    $('pause').setAttribute('aria-label', T.pauseBtn);
   }
 
   // ---------- plansze ----------
   async card(parts: HTMLElement[], button: string, cls = '', extra?: HTMLElement): Promise<void> {
     await this.menu(parts, [{ label: button, tone: 'yes' }], cls, extra);
+  }
+  /** W trakcie rozgrywki, czyli bez otwartej planszy. */
+  get playing(): boolean {
+    return !!$('overlay').hidden;
+  }
+  setPaused(on: boolean, resume: () => void): void {
+    this.paused = on;
+    const p = $('paused');
+    p.hidden = !on;
+    p.replaceChildren();
+    if (!on) return;
+    const c = document.createElement('div');
+    c.className = 'card';
+    const go = this.button(T.unpause, resume);
+    c.append(
+      this.label(T.paused, { size: 18, color: '#d8487a' }),
+      this.label(T.pausedText, { size: 11, align: 'center', maxW: this.maxText(220) }),
+      go,
+      // postęp zapisuje się po każdym dniu, więc wystarczy wczytać stronę
+      this.button(T.quit, () => location.reload(), 'no'),
+    );
+    p.append(c);
+    go.focus({ preventScroll: true });
   }
   /** Plansza z kilkoma przyciskami; zwraca indeks wybranego. */
   menu(parts: HTMLElement[], options: Choice[], cls = '', extra?: HTMLElement): Promise<number> {

@@ -15,10 +15,17 @@ let master: GainNode;
 let musicGain: GainNode;
 let noiseBuf: AudioBuffer;
 let muted = false;
+let paused = false;
+
+export function pauseAudio(on: boolean): void {
+  paused = on;
+  if (on) void ctx?.suspend();
+  else void ctx?.resume();
+}
 
 export function initAudio(): void {
   if (ctx) {
-    void ctx.resume();
+    if (!paused) void ctx.resume();
     return;
   }
   ctx = new AudioContext();
@@ -36,7 +43,7 @@ export function initAudio(): void {
   // zablokowany telefon albo inna karta = cisza
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) void ctx!.suspend();
-    else void ctx!.resume();
+    else if (!paused) void ctx!.resume();
   });
 }
 
@@ -168,6 +175,10 @@ export const sfx = {
   catch() { tone('square', 660, 1320, 0.09, 0.1); },
   tiptoe() { tone('triangle', 330 + Math.random() * 60, 250, 0.05, 0.07); },
   bark() { for (const d of [0, 0.17]) tone('sawtooth', 520, 190, 0.1, 0.22, d); },
+  growl() {
+    for (let i = 0; i < 9; i++) tone('sawtooth', 88 + Math.random() * 26, 70, 0.1, 0.2, i * 0.075);
+    noise(420, 260, 1.2, 0.7, 0.14);
+  },
   power() { tone('sawtooth', 380, 28, 0.8, 0.25); },
   engine() {
     for (let i = 0; i < 14; i++) tone('sawtooth', 48 + (i % 2) * 9, 40, 0.13, 0.22, i * 0.11);

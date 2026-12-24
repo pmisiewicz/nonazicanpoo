@@ -12,7 +12,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #ffd6e6; use
 canvas { image-rendering: pixelated; display: block; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
 
-.chip, #mute, #bubble, .btn, .card, #meter, #timing {
+.chip, #mute, #pause, #bubble, .btn, .card, #meter, #timing {
   background: var(--cream);
   border: 0;
   /* pikselowa ramka ze ściętymi rogami */
@@ -25,7 +25,12 @@ canvas { image-rendering: pixelated; display: block; }
 .chip { padding: calc(1 * var(--s)) calc(3 * var(--s)); height: calc(20 * var(--s)); display: flex; align-items: center; }
 #stars { gap: 0; }
 #stars canvas.off { filter: grayscale(1) opacity(0.35); }
-#mute { position: fixed; z-index: 5; top: calc(4 * var(--s) + env(safe-area-inset-top)); right: calc(4 * var(--s)); height: calc(20 * var(--s)); padding: 0 calc(3 * var(--s)); cursor: pointer; }
+#tools { position: fixed; z-index: 5; top: calc(4 * var(--s) + env(safe-area-inset-top)); right: calc(4 * var(--s)); display: flex; gap: calc(4 * var(--s)); }
+#mute, #pause { height: calc(20 * var(--s)); padding: 0 calc(3 * var(--s)); cursor: pointer; }
+
+body:has(#overlay:not([hidden])) #pause { display: none; }
+#paused { position: fixed; inset: 0; z-index: 10; display: grid; place-items: safe center; background: rgb(74 37 69 / 0.6); }
+#paused .btn { min-height: calc(20 * var(--s)); }
 
 #bubble {
   position: fixed; left: 50%; top: calc(30 * var(--s)); transform: translateX(-50%);
@@ -46,8 +51,8 @@ canvas { image-rendering: pixelated; display: block; }
 .btn.yes { background: #b8f2a6; }
 .btn.no { background: #ffb0c8; }
 .btn.ask { background: #ffe99a; }
-.btn:hover, #mute:hover { filter: brightness(1.07); transform: translateY(calc(-1 * var(--s))); }
-.btn:focus-visible, #mute:focus-visible { outline: var(--s) solid #fff; outline-offset: calc(2 * var(--s)); }
+.btn:hover, #mute:hover, #pause:hover { filter: brightness(1.07); transform: translateY(calc(-1 * var(--s))); }
+.btn:focus-visible, #mute:focus-visible, #pause:focus-visible { outline: var(--s) solid #fff; outline-offset: calc(2 * var(--s)); }
 .btn:active { transform: translateY(var(--s)); }
 
 #overlay { position: fixed; inset: 0; display: grid; place-items: safe center; background: rgb(110 50 100 / 0.45); overflow: auto; padding: calc(8 * var(--s)); }
@@ -109,8 +114,10 @@ canvas { image-rendering: pixelated; display: block; }
 }
 @media (orientation: portrait) and (max-width: 700px) {
   #hud { gap: calc(3 * var(--s)); left: calc(3 * var(--s)); }
+  #tools { gap: calc(3 * var(--s)); right: calc(3 * var(--s)); }
+  #mute, #pause { padding: 0 calc(2 * var(--s)); min-width: calc(14 * var(--s)); }
   .chip { padding: calc(1 * var(--s)) calc(2 * var(--s)); }
-  #pressure .track { width: calc(20 * var(--s)); }
+  #pressure .track { width: calc(12 * var(--s)); }
 }
 @media (pointer: coarse) and (orientation: portrait) {
   #choices { padding: 0 calc(8 * var(--s)); }

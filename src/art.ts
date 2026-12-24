@@ -327,10 +327,20 @@ export function gadgetTex(id: GadgetId, on = false): HTMLCanvasElement {
     case 'lock':
       p.seg(10, 14, 10, 8, 1.6, '#b9c3d6').seg(22, 14, 22, 8, 1.6, '#b9c3d6').seg(10, 7, 22, 7, 1.6, '#b9c3d6').rect(5, 14, 22, 15, '#ffd25e').ell(16, 20, 2.4, 2.4, '#4a2545').rect(15, 21, 3, 5, '#4a2545');
       break;
-    case 'dog':
-      p.ell(15, 20, 11, 5, '#a0623c').ell(25, 14, 5, 5, '#a0623c').rect(28, 14, 4, 3, '#c98a55').rect(31, 13, 1, 2, '#33222e').rect(25, 12, 2, 2, '#33222e').ell(21, 15, 2, 5, '#6b3f2a').rect(6, 24, 3, 5, '#a0623c').rect(20, 24, 3, 5, '#a0623c').seg(4, 18, 1, 12, 1, '#a0623c').rect(19, 19, 3, 3, '#ff5f6d');
-      if (on) p.rect(28, 17, 4, 3, '#ffffff').rect(28, 18, 4, 1, '#d8487a');
+    case 'dog': {
+      const fur = '#a0623c';
+      p.ell(13, 21, 10, 4.4, fur).ell(20, 19, 4, 4.4, fur).seg(4, 19, 2, 13, 0.9, fur);
+      for (const x of [5, 9, 17, 21]) p.rect(x, 24, 3, 5, fur).rect(x, 28, 4, 1, '#c98a55');
+      p.ell(21, 13, 4.6, 4.6, fur);
+      if (on) {
+        // warczy: otwarty pysk, zęby, zmarszczone brwi
+        p.rect(24, 11, 6, 3, '#c98a55').rect(24, 14, 5, 3, '#d8384a').rect(24, 17, 5, 2, '#c98a55');
+        p.rect(25, 14, 1, 1, '#ffffff').rect(28, 14, 1, 1, '#ffffff').rect(26, 16, 1, 1, '#ffffff').rect(28, 10, 2, 2, '#33222e');
+        p.rect(22, 11, 2, 2, '#33222e').rect(21, 9, 2, 1, '#33222e').rect(23, 10, 1, 1, '#33222e');
+      } else p.rect(24, 13, 6, 4, '#c98a55').rect(28, 12, 2, 2, '#33222e').rect(25, 16, 4, 1, '#8a4f30').rect(22, 11, 2, 2, '#33222e');
+      p.ell(18, 15, 1.8, 4.6, '#6b3f2a').rect(19, 20, 4, 2, '#ff5f6d').rect(21, 22, 1, 1, '#ffd25e');
       break;
+    }
     case 'tea':
       p.rect(6, 14, 17, 13, '#ffffff').rect(8, 13, 13, 3, '#b5d86a').rect(23, 17, 4, 2, '#ffffff').rect(26, 18, 2, 5, '#ffffff').rect(23, 23, 4, 2, '#ffffff').seg(11, 9, 12, 5, 1, '#e6e1ee').seg(17, 9, 16, 4, 1, '#e6e1ee').rect(11, 19, 7, 4, '#7fd36b');
       break;

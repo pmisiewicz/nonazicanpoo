@@ -400,7 +400,7 @@ export class World {
     const w = Math.min(1.25, this.halfWidth(-1.6) * 0.8);
     const spots: Record<art.GadgetId, [number, number, number]> = {
       gasmeter: [-w * 0.62, 1.03, -1.62], tea: [w * 0.72, 1.03, -1.55], cactus: [w * 0.98, 1.05, -1.62],
-      dog: [-w * 0.28, 1.0, -1.7], mirror: [-ROOM_W + 1.1, 2.5, -6], lock: [ROOM_W - 0.25, 1.25, SPOT.wc[1] + 0.28],
+      dog: [-w * 0.28, 1.04, -1.68], mirror: [-ROOM_W + 1.1, 2.5, -6], lock: [ROOM_W - 0.25, 1.25, SPOT.wc[1] + 0.28],
     };
     for (const id of owned) {
       const [x, y, z] = spots[id];
@@ -411,6 +411,13 @@ export class World {
     if (day >= 2) this.decor.push(put(art.garlandTex(), 0.75, 0, 2.85, -7.2));
     if (day >= 4) this.decor.push(put(art.garlandTex(), 0.75, 0, 2.9, -4.8));
     if (day >= 3) for (const x of [-1.5, 1.7]) this.decor.push(put(art.gadgetTex('cactus'), 0.9, x, 0.45, -10.4));
+  }
+  /** Jamnik drży, gdy warczy, a spokojny lekko się buja. */
+  dogMood(growls: boolean, time: number): void {
+    const m = this.gadgets.get('dog');
+    if (!m) return;
+    m.rotation.z = growls ? Math.sin(time * 55) * 0.06 : Math.sin(time * 5) * 0.025;
+    m.scale.setScalar(growls ? 0.36 : 0.32);
   }
   gadgetOn(id: art.GadgetId, on: boolean): void {
     const m = this.gadgets.get(id) as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | undefined;

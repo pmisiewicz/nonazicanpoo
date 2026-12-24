@@ -16,7 +16,10 @@
       <div class="chip" id="money"></div>
       <div class="chip" id="pressure" role="img"><span id="pressure-icon"></span><span class="track"><i id="pressure-bar"></i></span></div>
     </div>
-    <button id="mute" type="button"></button>
+    <div id="tools">
+      <button id="pause" type="button"></button>
+      <button id="mute" type="button"></button>
+    </div>
     <div id="bubble" hidden aria-live="polite">
       <div id="who"></div>
       <div id="text"></div>
@@ -29,6 +32,7 @@
     <div id="timing" hidden><div class="track"><b id="timing-zone"></b><i id="timing-mark"></i></div><div id="timing-btn"></div></div>
     <div id="choices"></div>
     <div id="overlay" hidden></div>
+    <div id="paused" role="dialog" aria-modal="true" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

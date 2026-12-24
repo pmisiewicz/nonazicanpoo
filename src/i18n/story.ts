@@ -21,7 +21,8 @@ export interface Story {
   endlessOver: string; endlessText: (n: number, best: number, money: string) => string; stoppedCount: (n: number) => string;
   toShop: string; shopTitle: string; shopText: (money: string) => string; skipShop: string;
   GADGETS: Record<GadgetId, [name: string, text: string]>;
-  barks: string[]; lockClick: string; LOCKED: string[]; cactusSaves: string;
+  barks: string[]; growls: string[];
+  pauseBtn: string; paused: string; pausedText: string; unpause: string; quit: string; lockClick: string; LOCKED: string[]; cactusSaves: string;
   STOPPED: string[]; DESPERATE: string[][]; HOLD_FAIL: string[]; PAINT: Record<Paint, string[]>;
   actStop: string; actPush: string; actSplit: string; actPlug: string; missed: string;
   THEFT_START: string[]; theftAlarm: string; theftHint: string; THEFT_CAUGHT: string[]; THEFT_LOST: string[];

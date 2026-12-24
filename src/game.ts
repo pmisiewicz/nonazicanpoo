@@ -36,6 +36,10 @@ export class Game {
   usedToday = new Set<art.GadgetId>();
   villainsDone = 0;
   alarm = false;
+  /** Czy Helmutowi nie podoba się obecny klient. */
+  suspicious = false;
+  growlT = 0;
+  dogT = 0;
   time = 0;
   bags = new Map<readonly string[], string[]>();
   names = new Map<Actor, string>();
@@ -83,6 +87,16 @@ export class Game {
   update(dt: number): void {
     this.time += dt;
     for (const f of [...this.tickers]) if (this.tickers.has(f) && !f(dt)) this.tickers.delete(f);
+    if (this.has('dog')) {
+      if (this.dogT > 0 && (this.dogT -= dt) <= 0) this.world.gadgetOn('dog', false);
+      this.world.dogMood(this.dogT > 0, this.time);
+      // warczy dopiero na kogoś, kto stoi przy kasie, i powtarza co parę sekund
+      const c = this.current;
+      if (this.suspicious && c && !c.moving && c.mesh.visible && c.z > -3.2 && (this.growlT -= dt) <= 0) {
+        this.growlT = rand(2.6, 3.6);
+        this.bark(true);
+      }
+    }
     if (this.has('gasmeter')) this.world.gadgetOn('gasmeter', this.alarm && !!this.current && this.time % 0.5 < 0.28);
     for (const t of [...this.timers]) {
       t.t -= dt;
@@ -441,7 +455,8 @@ export class Game {
     this.tickers.clear();
     this.names.clear();
     this.away = Promise.resolve();
-    this.alarm = false;
+    this.alarm = this.suspicious = false;
+    this.dogT = 0;
     this.visits.clear();
     this.gassy = this.current = null;
     this.ui.reset();
@@ -536,7 +551,7 @@ export class Game {
     const scene = story.scenes[before % story.scenes.length];
     const a = this.enter(D.regularLook(id));
     this.names.set(a, story.name);
-    if (id === 'rysiek' && this.has('dog')) this.bark();
+    if (id === 'rysiek') this.suspicious = true;
     await this.toCounter(a);
     if (scene.items) this.world.showItems(scene.items);
     await this.say(a, scene.line);
@@ -557,16 +572,20 @@ export class Game {
     const a = this.world.spawn(look);
     this.current = a;
     this.alarm = Math.random() < (nazi ? 0.85 : 0.12);
-    if (this.has('dog') && Math.random() < (nazi ? 0.75 : 0.07)) this.bark();
+    this.suspicious = Math.random() < (nazi ? 0.7 : 0.1);
+    this.growlT = 0.5;
     a.onStep = () => sfx.step();
     sfx.bell();
     return a;
   }
-  bark(): void {
-    sfx.bark();
+  /** Helmut: warknięcie przy kasie albo szczekanie na kogoś w głębi sklepu. */
+  bark(growl = false): void {
+    if (growl) sfx.growl();
+    else sfx.bark();
+    this.dogT = growl ? 1.1 : 0.7;
     this.world.gadgetOn('dog', true);
-    void this.wait(0.7).then(() => this.world.gadgetOn('dog', false));
-    this.world.popup(pick(T.barks), { x: -Math.min(1.2, this.world.halfWidth(-1.7) * 0.7), y: 1.45, z: -1.7 }, '#ffd25e', 9);
+    const w = Math.min(1.25, this.world.halfWidth(-1.6) * 0.8);
+    this.world.popup(pick(growl ? T.growls : T.barks), { x: -w * 0.28, y: 0.62, z: -1.6 }, growl ? '#ff9f8a' : '#ffd25e', 9);
   }
   /** Ancymon wychodzi; następny nie wejdzie, póki ten nie zniknie. */
   sendAway(a: Actor, speed = 2.6): void {

@@ -1,4 +1,4 @@
-import { initAudio, toggleMute } from './audio';
+import { initAudio, pauseAudio, toggleMute } from './audio';
 import { Game } from './game';
 import { T, lang } from './i18n';
 import { UI } from './ui';
@@ -25,6 +25,26 @@ addEventListener('keydown', (e) => {
 for (const ev of ['pointerdown', 'touchend', 'click']) addEventListener(ev, initAudio);
 addEventListener('keydown', initAudio);
 
+// ---------- pauza ----------
+const pauseBtn = document.getElementById('pause')!;
+function setPaused(on: boolean): void {
+  if (on === ui.paused || (on && !ui.playing)) return;
+  ui.setPaused(on, () => setPaused(false));
+  pauseAudio(on);
+}
+pauseBtn.addEventListener('click', () => {
+  pauseBtn.blur();
+  setPaused(true);
+});
+addEventListener('keydown', (e) => {
+  if (!e.repeat && (e.key === 'Escape' || e.key.toLowerCase() === 'p')) setPaused(!ui.paused);
+});
+// inna karta, inne okno albo zablokowany telefon
+addEventListener('blur', () => setPaused(true));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) setPaused(true);
+});
+
 let time = 0;
 function tick(dt: number): void {
   time += dt;
@@ -34,7 +54,7 @@ function tick(dt: number): void {
 }
 let last = performance.now();
 function frame(now: number): void {
-  tick(Math.min(0.05, (now - last) / 1000));
+  if (!ui.paused) tick(Math.min(0.05, (now - last) / 1000));
   last = now;
   requestAnimationFrame(frame);
 }

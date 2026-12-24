@@ -308,6 +308,7 @@ export class Stunts {
     a.mood = 'hold';
     a.mesh.position.set(-3.7, 0, -4.9);
     let steps = 0;
+    let nextBark = 1.6;
     a.onStep = () => {
       sfx.tiptoe();
       if (++steps % 7 === 3) world.popup(pick(T.tiptoe), { x: a.x, y: 2.15, z: a.z }, '#e6d9ff', 18);
@@ -336,8 +337,13 @@ export class Stunts {
         },
       });
       // w wąskim kadrze kamera w ostatniej chwili zerka za nim
-      g.ticker(() => {
+      g.ticker((dt) => {
         if (over) return false;
+        // Helmut zawsze wyczuje skradacza
+        if (g.has('dog') && (nextBark -= dt) <= 0) {
+          nextBark = 2.8;
+          g.bark();
+        }
         if (world.narrow && a.x > 1.5 && !world.follow) world.follow = a;
         return true;
       });
